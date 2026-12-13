@@ -12,8 +12,8 @@
 | Calculation jurisdiction | New York |
 | Calculation currency | USD; website output converted to EUR |
 | Build exchange rate | 1 EUR = 1.1340 USD |
-| Calculation fingerprint | `9575faacdf1d` |
-| Official source links | 25; see the [shared US methodology](README.md) |
+| Calculation fingerprint | `e978329d332c` |
+| Official source links | 28; see the [shared US methodology](README.md) |
 
 ## Representative outputs
 
@@ -22,9 +22,9 @@ conversion. They are regression landmarks, not payroll quotes.
 
 | Annual gross | Employer cost | Take-home pay |
 |---:|---:|---:|
-| €60,000 | €65,097 | €45,068 |
-| €100,000 | €108,157 | €69,388 |
-| €200,000 | €213,495 | €129,552 |
+| €60,000 | €65,097 | €45,341 |
+| €100,000 | €108,157 | €69,604 |
+| €200,000 | €213,495 | €128,914 |
 
 ## What is calculated
 
@@ -51,8 +51,9 @@ This is the exact configuration passed to the shared calculation for New York, N
              (5000000, 0.0965),
              (25000000, 0.103),
              (inf, 0.109)]),
+ 'ny_recapture': True,
  'local': ('brackets',
-           0,
+           8000,
            [(12000, 0.03078), (25000, 0.03762), (50000, 0.03819), (inf, 0.03876)]),
  'suta': (0.041, 13000)}
 ```

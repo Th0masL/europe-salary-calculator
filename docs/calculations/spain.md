@@ -11,12 +11,12 @@
 | Independent review | Pending |
 | Calculation currency | EUR |
 | Model | Single employee; see assumptions below |
-| Employer-cost summary | Madrid office employee: 32.15% on capped base plus 2026 tiered solidarity contribution above it |
-| Calculation fingerprint | `1c5f5d2c54eb` |
+| Employer-cost summary | Spanish office employee: 32.15% on capped base plus 2026 tiered solidarity contribution above it |
+| Calculation fingerprint | `fda93b71e59c` |
 | Primary-source evidence | [8 source URLs in the dossier](../research/2026/spain.md) |
 | Calculation-module links | Named in the model notes below; direct URLs have not yet been recorded. |
 
-## Representative outputs
+## Representative outputs for Madrid
 
 These are the current website outputs in euros, after the build-time currency
 conversion where applicable. They are regression landmarks, not payroll quotes.
@@ -29,7 +29,7 @@ conversion where applicable. They are regression landmarks, not payroll quotes.
 
 ## Model notes and assumptions
 
-Spain 2026 estimate for a single employee resident in Madrid.
+Spain 2026 estimate for a single employee in Madrid, Barcelona or Málaga.
 
 ## Implemented parameters
 
@@ -39,6 +39,11 @@ These values are copied mechanically from the live calculation module.
 BASE_MIN, BASE_CAP = 17_092.80, 61_214.40
 STATE = [(12_450, .095), (20_200, .12), (35_200, .15), (60_000, .185), (300_000, .225), (INF, .245)]
 MADRID = [(13_362.22, .085), (19_004.63, .107), (35_425.68, .128), (57_320.40, .174), (INF, .205)]
+CATALONIA = [(12500, .095), (22000, .125), (33000, .16), (53000, .19),
+             (90000, .215), (120000, .235), (175000, .245), (INF, .255)]
+ANDALUSIA = [(13000, .095), (21100, .12), (35200, .15), (60000, .185), (INF, .225)]
+REGIONS = {"Madrid": (MADRID, 5956.65), "Barcelona": (CATALONIA, 5550),
+           "Málaga": (ANDALUSIA, 5790)}
 ```
 
 ## Executable calculation
@@ -68,7 +73,7 @@ def _low_income_credit(gross):
         return 590.89 - .20 * (gross - 17_094)
     return 0.0
 
-def compute(gross):
+def compute(gross, city="Madrid"):
     base = min(max(gross, BASE_MIN), BASE_CAP)
     t1, t2, t3 = _solidarity_bases(gross)
     ee_solidarity = .0019 * t1 + .0021 * t2 + .0024 * t3
@@ -76,8 +81,9 @@ def compute(gross):
     work_income = gross - employee_ss
     liquidable = max(0.0, gross - employee_ss - 2_000 - _article20(work_income))
     state = progressive(liquidable, STATE) - progressive(5_550, STATE)
-    madrid = progressive(liquidable, MADRID) - progressive(5_956.65, MADRID)
-    irpf = max(0.0, state + madrid - _low_income_credit(gross))
+    bands, minimum = REGIONS[city]
+    regional = progressive(liquidable, bands) - progressive(min(liquidable, minimum), bands)
+    irpf = max(0.0, max(0, state) + regional - _low_income_credit(gross))
     employer_solidarity = .0096 * t1 + .0104 * t2 + .0122 * t3
     return gross + .3215 * base + employer_solidarity, gross - employee_ss - irpf
 ```
@@ -90,3 +96,23 @@ def compute(gross):
 - Confirm whether employee contributions reduce the income-tax base.
 - Compare the representative outputs above with an official worked example.
 - Update the module, regenerate the calculation dataset and these docs, then review the diff.
+
+## Barcelona
+
+Spanish office employee: 32.15% on capped base plus 2026 tiered solidarity contribution above it
+
+| Annual gross | Employer cost | Take-home pay |
+|---:|---:|---:|
+| €60,000 | €79,290 | €41,124 |
+| €100,000 | €120,094 | €63,590 |
+| €200,000 | €221,314 | €116,537 |
+
+## Málaga
+
+Spanish office employee: 32.15% on capped base plus 2026 tiered solidarity contribution above it
+
+| Annual gross | Employer cost | Take-home pay |
+|---:|---:|---:|
+| €60,000 | €79,290 | €41,500 |
+| €100,000 | €120,094 | €63,883 |
+| €200,000 | €221,314 | €118,751 |

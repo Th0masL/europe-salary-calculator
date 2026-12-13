@@ -16,16 +16,16 @@
 | Primary-source evidence | [13 source URLs in the dossier](../research/2026/turkey.md) |
 | Calculation-module links | Named in the model notes below; direct URLs have not yet been recorded. |
 
-## Representative outputs
+## Representative outputs for Ankara
 
 These are the current website outputs in euros, after the build-time currency
 conversion where applicable. They are regression landmarks, not payroll quotes.
 
 | Annual gross | Employer cost | Take-home pay |
 |---:|---:|---:|
-| €60,000 | €74,250 | €36,645 |
-| €100,000 | €115,323 | €61,900 |
-| €200,000 | €215,323 | €121,418 |
+| €60,000 | €74,250 | €36,642 |
+| €100,000 | €115,315 | €61,902 |
+| €200,000 | €215,315 | €121,417 |
 
 ## Model notes and assumptions
 
@@ -92,3 +92,13 @@ def compute(gross):
 - Confirm whether employee contributions reduce the income-tax base.
 - Compare the representative outputs above with an official worked example.
 - Update the module, regenerate the calculation dataset and these docs, then review the diff.
+
+## Istanbul
+
+Social security (SGK) 21.75% + unemployment 2% (capped at TRY 297,270/mo)
+
+| Annual gross | Employer cost | Take-home pay |
+|---:|---:|---:|
+| €60,000 | €74,250 | €36,642 |
+| €100,000 | €115,315 | €61,902 |
+| €200,000 | €215,315 | €121,417 |

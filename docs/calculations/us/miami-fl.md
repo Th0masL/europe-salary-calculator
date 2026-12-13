@@ -12,8 +12,8 @@
 | Calculation jurisdiction | Florida |
 | Calculation currency | USD; website output converted to EUR |
 | Build exchange rate | 1 EUR = 1.1340 USD |
-| Calculation fingerprint | `ee0223a6ff12` |
-| Official source links | 25; see the [shared US methodology](README.md) |
+| Calculation fingerprint | `b7dc8e87c171` |
+| Official source links | 28; see the [shared US methodology](README.md) |
 
 ## Representative outputs
 

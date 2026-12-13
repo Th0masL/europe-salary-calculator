@@ -1,7 +1,7 @@
 """Croatia salary calculation — computed from published tax rates.
 
 Rates are 2026 for the shared age-40, single, no-child profile. No youth PIT
-reduction applies. Zagreb is the fixed representative municipality.
+reduction applies. Zagreb is the default. Split uses 21.5% and 32%.
 
 IMPORTANT correction vs the raw research: the employer burden is NOT ~33.7%.
 In Croatia the pension contributions (20%) are employee-side, and the old
@@ -45,13 +45,16 @@ PERSONAL_ALLOWANCE = 7200                      # €600/mo, no phase-out
 TAX_BRACKETS = [(60000, 0.23), (INF, 0.33)]    # Zagreb; national default is 20% / 30%
 
 
-def compute(gross):
+SPLIT = [(60000, .215), (INF, .32)]
+
+
+def compute(gross, city="Zagreb"):
     """Return (employer_cost, net) for an annual gross salary, in EUR."""
     employer_cost = gross * (1 + EMPLOYER_HEALTH)
 
     pension = min(gross, PENSION_CAP) * EMPLOYEE_PENSION
     taxable = max(0.0, gross - pension - PERSONAL_ALLOWANCE)
-    income_tax = progressive(taxable, TAX_BRACKETS)
+    income_tax = progressive(taxable, {"Split": SPLIT, "Zagreb": TAX_BRACKETS}[city])
 
     net = gross - pension - income_tax
     return employer_cost, net

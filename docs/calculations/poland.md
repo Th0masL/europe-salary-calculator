@@ -16,16 +16,16 @@
 | Primary-source evidence | [18 source URLs in the dossier](../research/2026/poland.md) |
 | Calculation-module links | Named in the model notes below; direct URLs have not yet been recorded. |
 
-## Representative outputs
+## Representative outputs for Warsaw
 
 These are the current website outputs in euros, after the build-time currency
 conversion where applicable. They are regression landmarks, not payroll quotes.
 
 | Annual gross | Employer cost | Take-home pay |
 |---:|---:|---:|
-| €60,000 | €72,288 | €37,074 |
-| €100,000 | €114,722 | €59,791 |
-| €200,000 | €218,942 | €117,346 |
+| €60,000 | €72,288 | €36,938 |
+| €100,000 | €114,504 | €59,745 |
+| €200,000 | €218,724 | €117,299 |
 
 ## Model notes and assumptions
 

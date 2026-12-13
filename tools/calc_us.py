@@ -39,13 +39,16 @@ SOURCES = [
     "https://www.ssa.gov/oact/COLA/cbb.html",
     "https://edd.ca.gov/en/payroll_taxes/rates_and_withholding/",
     "https://www.ftb.ca.gov/forms/2026/2026-540-es-instructions.html",
-    "https://www.ftb.ca.gov/forms/2025/2025-540-tax-rate-schedules.pdf",
+    "https://www.ftb.ca.gov/about-ftb/newsroom/tax-news/2026/10.html",
+    "https://www.ftb.ca.gov/forms/2026/2026-540-tax-rate-schedules.pdf",
     "https://www.tax.ny.gov/bus/wt/rate.htm",
     "https://www.tax.ny.gov/pdf/publications/withholding/nys50_t_nys.pdf",
     "https://dor.georgia.gov/taxes/important-tax-updates",
     "https://tax.illinois.gov/questionsandanswers/answer.851.html",
     "https://www.mass.gov/info-details/tax-rates",
     "https://tax.colorado.gov/sites/tax/files/documents/DR_0104EP_2026.pdf",
+    "https://otr.cfo.dc.gov/release/notice-oct-1-2026-tax-changes",
+    "https://www.tax.ny.gov/pdf/current_forms/it/it2105i.pdf",
     "https://otr.cfo.dc.gov/sites/default/files/dc/sites/otr/publication/attachments/2026_D40ES_Book_wLinks04012026.pdf",
     "https://paidleave.wa.gov/estimate-your-paid-leave-payments/",
     "https://wacaresfund.wa.gov/how-it-works",
@@ -96,11 +99,11 @@ STATES = {
         "suta": (0.027, 9500),
     },
     "California": {
-        # FTB's 2026 estimate instructions specify the $5,706 deduction and the
-        # latest published (2025) tax table while the final 2026 return is pending.
-        "income": ("brackets", 5706, [
-            (11079, 0.01), (26264, 0.02), (41452, 0.04), (57542, 0.06),
-            (72724, 0.08), (371479, 0.093), (445771, 0.103), (742953, 0.113),
+        # California FTB 2026 Schedule X, single filer.
+        # Use the marginal schedule throughout, before personal credits.
+        "income": ("brackets", 5900, [
+            (11456, 0.01), (27157, 0.02), (42861, 0.04), (59498, 0.06),
+            (75197, 0.08), (384109, 0.093), (460927, 0.103), (768213, 0.113),
             (float("inf"), 0.123)]),
         "employee_levies": [(0.013, None)],    # 2026 CA SDI, uncapped
         "employer_levies": [(0.001, 7000)],   # Employment Training Tax
@@ -111,7 +114,8 @@ STATES = {
             (8500, 0.039), (11700, 0.044), (13900, 0.0515), (80650, 0.054),
             (215400, 0.059), (1077550, 0.0685), (5000000, 0.0965),
             (25000000, 0.103), (float("inf"), 0.109)]),
-        "local": ("brackets", 0, [            # NYC resident tax, single
+        "ny_recapture": True,
+        "local": ("brackets", 8000, [            # NYC resident tax, single
             (12000, 0.03078), (25000, 0.03762), (50000, 0.03819),
             (float("inf"), 0.03876)]),
         "suta": (0.041, 13000),               # 2026 new-employer total, wage base
@@ -142,7 +146,7 @@ STATES = {
         "suta": (0.0305, 30600),              # representative rate; 2026 wage base
     },
     "District of Columbia": {
-        "income": ("brackets", FED_STD_DEDUCTION, [
+        "income": ("brackets", 15000, [
             (10000, 0.04), (40000, 0.06), (60000, 0.065), (250000, 0.085),
             (500000, 0.0925), (1000000, 0.0975), (float("inf"), 0.1075)]),
         "suta": (0.029, 9000),                # new employer 2.7% + 0.2% assessment
@@ -192,7 +196,16 @@ def state_income_tax(gross, cfg):
         return max(0.0, gross - std) * rate
     if inc[0] == "brackets":
         _, std, brackets = inc
-        return progressive(max(0.0, gross - std), brackets)
+        taxable = max(0.0, gross - std)
+        tax = progressive(taxable, brackets)
+        # NY IT-2105 worksheets 7 and 8 for single wage earners in our grid.
+        if cfg.get("ny_recapture") and gross > 107650:
+            if taxable <= 215400:
+                share = min(1, (gross - 107650) / 50000)
+                tax += share * (.059 * taxable - tax)
+            else:
+                tax += 567 + 2047 * min(1, (gross - 215400) / 50000)
+        return tax
     return 0.0
 
 

@@ -16,7 +16,7 @@
 | Primary-source evidence | [15 source URLs in the dossier](../research/2026/estonia.md) |
 | Calculation-module links | [https://www.emta.ee/en/private-client/taxes-and-payment/declaration-income/tax-rates](https://www.emta.ee/en/private-client/taxes-and-payment/declaration-income/tax-rates)<br>[https://www.emta.ee/en/private-client/taxes-and-payment/tax-incentives/calculation-basic-exemption](https://www.emta.ee/en/private-client/taxes-and-payment/tax-incentives/calculation-basic-exemption) |
 
-## Representative outputs
+## Representative outputs for Tallinn
 
 These are the current website outputs in euros, after the build-time currency
 conversion where applicable. They are regression landmarks, not payroll quotes.

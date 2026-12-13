@@ -209,7 +209,7 @@ main.wrap { padding-bottom: 60px; }
 .method-note { display: block; margin-top: 7px; color: var(--color-text-muted); font-size: 0.8rem; }
 
 /* Toggles & search */
-.scope-options { order: 1; display: inline-flex; align-items: center; gap: 18px; }
+.scope-options { order: 1; display: inline-flex; flex-wrap: wrap; align-items: center; gap: 18px; }
 .toggle { display: inline-flex; min-height: 34px; align-items: center; gap: var(--space-2); cursor: pointer; color: var(--color-text-muted); font-size: 0.9rem; }
 .toggle input { width: 18px; height: 18px; margin: 0; accent-color: var(--color-primary); }
 .toggle:hover { color: var(--color-text); }
@@ -343,7 +343,7 @@ tbody tr:hover { background: var(--color-surface-raised); }
 .rank { color: var(--color-text-muted); width: 38px; }
 .country-cell { display: flex; align-items: center; gap: 9px; }
 .flag { font-size: 1.15rem; line-height: 1; }
-.cname { font-weight: 560; }
+.cname { white-space: normal; font-weight: 560; }
 .eu-tag, .us-tag { font-size: 0.64rem; border: 1px solid var(--color-border); border-radius: var(--radius-sm); padding: 1px 5px; }
 .eu-tag { color: var(--color-primary); }
 .us-tag {

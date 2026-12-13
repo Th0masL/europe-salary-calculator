@@ -16,16 +16,16 @@
 | Primary-source evidence | [14 source URLs in the dossier](../research/2026/sweden.md) |
 | Calculation-module links | Named in the model notes below; direct URLs have not yet been recorded. |
 
-## Representative outputs
+## Representative outputs for Stockholm
 
 These are the current website outputs in euros, after the build-time currency
 conversion where applicable. They are regression landmarks, not payroll quotes.
 
 | Annual gross | Employer cost | Take-home pay |
 |---:|---:|---:|
-| €60,000 | €78,852 | €46,195 |
-| €100,000 | €131,420 | €65,951 |
-| €200,000 | €262,840 | €115,331 |
+| €60,000 | €78,852 | €46,232 |
+| €100,000 | €131,420 | €65,984 |
+| €200,000 | €262,840 | €115,364 |
 
 ## Model notes and assumptions
 

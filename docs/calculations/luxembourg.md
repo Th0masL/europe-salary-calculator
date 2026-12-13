@@ -16,7 +16,7 @@
 | Primary-source evidence | [17 source URLs in the dossier](../research/2026/luxembourg.md) |
 | Calculation-module links | Named in the model notes below; direct URLs have not yet been recorded. |
 
-## Representative outputs
+## Representative outputs for Luxembourg
 
 These are the current website outputs in euros, after the build-time currency
 conversion where applicable. They are regression landmarks, not payroll quotes.

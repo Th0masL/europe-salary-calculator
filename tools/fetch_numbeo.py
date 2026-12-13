@@ -3,13 +3,13 @@
 Refresh annual cost-of-living estimates from current Numbeo data and write
 data/cost_of_living.json + data/cost_of_living.js.
 
-Method: for a single person in a 1-bedroom city-centre
+Method: for a single person in a 1-bedroom
 apartment, annual cost = (single-person monthly costs excl. rent + 1-bed
-city-centre rent) x 12, in EUR.
+average rent inside and outside the city centre) x 12, in EUR.
 
 Numbeo shows the single-person summary in EUR but the rent table in the city's
-LOCAL currency, so we convert rent via ECB rates (frankfurter.app). Currencies
-ECB doesn't cover (Albanian lek, Serbian dinar, Moldovan leu, Ukrainian hryvnia)
+LOCAL currency, so we convert rent via ExchangeRate-API. Currencies
+missing from the response
 and any fetch failure or implausible value fall back to the existing figure.
 
 Usage:
@@ -49,10 +49,10 @@ def log(msg):
     print(msg, flush=True)  # flush so progress is visible live, not buffered
 
 # location name -> (Numbeo city slug, local currency). European entries use the
-# capital city; US entries use the city itself.
+# capital unless a specific city follows the country name.
 LOCATIONS = {
     "Albania": ("Tirana", "ALL"), "Austria": ("Vienna", "EUR"),
-    "Belgium": ("Brussels", "EUR"), "Bulgaria": ("Sofia", "BGN"),
+    "Belgium": ("Brussels", "EUR"), "Bulgaria": ("Sofia", "EUR"),
     "Croatia": ("Zagreb", "EUR"), "Cyprus": ("Nicosia", "EUR"),
     "Czech Republic": ("Prague", "CZK"), "Denmark": ("Copenhagen", "DKK"),
     "Estonia": ("Tallinn", "EUR"), "Finland": ("Helsinki", "EUR"),
@@ -67,8 +67,12 @@ LOCATIONS = {
     "Romania": ("Bucharest", "RON"), "Serbia": ("Belgrade", "RSD"),
     "Slovakia": ("Bratislava", "EUR"), "Slovenia": ("Ljubljana", "EUR"),
     "Spain": ("Madrid", "EUR"), "Sweden": ("Stockholm", "SEK"),
-    "Switzerland": ("Zurich", "CHF"), "Turkey": ("Istanbul", "TRY"),
+    "Switzerland": ("Bern", "CHF"), "Turkey": ("Ankara", "TRY"),
+    "Spain · Barcelona": ("Barcelona", "EUR"), "Spain · Málaga": ("Malaga", "EUR"),
+    "Croatia · Split": ("Split", "EUR"), "Italy · Milan": ("Milan", "EUR"),
+    "Switzerland · Zürich": ("Zurich", "CHF"), "Turkey · Istanbul": ("Istanbul", "TRY"),
     "Ukraine": ("Kiev", "UAH"), "United Kingdom": ("London", "GBP"),
+    "United Kingdom · Edinburgh": ("Edinburgh", "GBP"),
     "Seattle, WA": ("Seattle", "USD"), "San Francisco, CA": ("San-Francisco", "USD"),
     "New York, NY": ("New-York", "USD"), "Austin, TX": ("Austin", "USD"),
     "Atlanta, GA": ("Atlanta", "USD"), "Miami, FL": ("Miami", "USD"),

@@ -12,11 +12,11 @@
 | Calculation currency | EUR |
 | Model | Single employee; see assumptions below |
 | Employer-cost summary | Health insurance 16.5% |
-| Calculation fingerprint | `686534705a00` |
+| Calculation fingerprint | `1fe3ca4c9f37` |
 | Primary-source evidence | [16 source URLs in the dossier](../research/2026/croatia.md) |
 | Calculation-module links | Named in the model notes below; direct URLs have not yet been recorded. |
 
-## Representative outputs
+## Representative outputs for Zagreb
 
 These are the current website outputs in euros, after the build-time currency
 conversion where applicable. They are regression landmarks, not payroll quotes.
@@ -32,7 +32,7 @@ conversion where applicable. They are regression landmarks, not payroll quotes.
 Croatia salary calculation — computed from published tax rates.
 
 Rates are 2026 for the shared age-40, single, no-child profile. No youth PIT
-reduction applies. Zagreb is the fixed representative municipality.
+reduction applies. Zagreb is the default. Split uses 21.5% and 32%.
 
 IMPORTANT correction vs the raw research: the employer burden is NOT ~33.7%.
 In Croatia the pension contributions (20%) are employee-side, and the old
@@ -64,6 +64,7 @@ EMPLOYEE_PENSION = 0.20
 PENSION_CAP = 143496
 PERSONAL_ALLOWANCE = 7200
 TAX_BRACKETS = [(60000, 0.23), (INF, 0.33)]
+SPLIT = [(60000, .215), (INF, .32)]
 ```
 
 ## Executable calculation
@@ -72,13 +73,13 @@ This is the exact function used to build the salary dataset. Shared progressive
 tax brackets use [`engine.progressive`](../../tools/calc/engine.py).
 
 ```python
-def compute(gross):
+def compute(gross, city="Zagreb"):
     """Return (employer_cost, net) for an annual gross salary, in EUR."""
     employer_cost = gross * (1 + EMPLOYER_HEALTH)
 
     pension = min(gross, PENSION_CAP) * EMPLOYEE_PENSION
     taxable = max(0.0, gross - pension - PERSONAL_ALLOWANCE)
-    income_tax = progressive(taxable, TAX_BRACKETS)
+    income_tax = progressive(taxable, {"Split": SPLIT, "Zagreb": TAX_BRACKETS}[city])
 
     net = gross - pension - income_tax
     return employer_cost, net
@@ -92,3 +93,13 @@ def compute(gross):
 - Confirm whether employee contributions reduce the income-tax base.
 - Compare the representative outputs above with an official worked example.
 - Update the module, regenerate the calculation dataset and these docs, then review the diff.
+
+## Split
+
+Health insurance 16.5%
+
+| Annual gross | Employer cost | Take-home pay |
+|---:|---:|---:|
+| €60,000 | €69,900 | €39,228 |
+| €100,000 | €116,500 | €63,004 |
+| €200,000 | €233,000 | €125,089 |

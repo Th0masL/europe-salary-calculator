@@ -81,6 +81,25 @@ def fx_as_of(fx):
         return None
 
 
+CITY_OPTIONS = {
+    "Spain": ("Madrid", "Barcelona", "Málaga"),
+    "Croatia": ("Zagreb", "Split"),
+    "Italy": ("Rome", "Milan"),
+    "Switzerland": ("Bern", "Zürich"),
+    "Turkey": ("Ankara", "Istanbul"),
+    "United Kingdom": ("London", "Edinburgh"),
+}
+US_CAPITAL = "Washington, DC"
+
+
+def locations(mods):
+    from fetch_numbeo import LOCATIONS
+    for module in mods:
+        capital = LOCATIONS[module.NAME][0].replace("Kiev", "Kyiv")
+        for i, city in enumerate(CITY_OPTIONS.get(module.NAME, (capital,))):
+            yield module, city, i == 0
+
+
 def us_entries():
     """Return browser dataset entries for the direct US calculator."""
     us_path = ROOT / "data" / "us.json"
@@ -94,6 +113,7 @@ def us_entries():
                  ("name", "us", "flag", "currency", "costOfLiving", "costNote", "points",
                   "nativeCurrency", "nativePoints") if k in c}
         entry.setdefault("currency", "USD")
+        entry.update(country="United States", city=c["name"], capital=c["name"] == US_CAPITAL)
         if year:
             entry["year"] = year
         entries.append(entry)
@@ -140,7 +160,7 @@ def main():
             if entry.get("us"):
                 entry["currency"] = "USD"
                 continue
-            module = modules[entry["name"]]
+            module = modules[entry["country"]]
             entry["currency"] = getattr(
                 module, "BASE_CURRENCY", getattr(module, "CURRENCY", "EUR")
             )
@@ -173,18 +193,22 @@ def main():
         sys.exit(f"  Aborting: FX response missing {missing} — data/formula.json left unchanged.")
 
     countries = []
-    for m in mods:
+    for m, city, capital in locations(mods):
+        regional = m.NAME in CITY_OPTIONS and m.NAME != "Turkey"
         cur = getattr(m, "CURRENCY", "EUR")
         # work in the local currency (so caps/brackets are right), then to EUR
         rate = 1.0 if cur == "EUR" else rates[cur]  # EUR -> local
         points = []
         for gross_eur in SALARY_POINTS:
-            cost_loc, net_loc = m.compute(gross_eur * rate)
+            # Apply the city schedule before rounding the EUR result.
+            cost_loc, net_loc = (m.compute(gross_eur * rate, city) if regional
+                                 else m.compute(gross_eur * rate))
             points.append({"gross": gross_eur,
                            "cost": round(cost_loc / rate),
                            "net": round(net_loc / rate)})
         entry = {
-            "name": m.NAME,
+            "name": m.NAME if capital else f"{m.NAME} · {city}",
+            "country": m.NAME, "city": city, "capital": capital,
             "year": getattr(m, "YEAR", None),
             "flag": country_flag(m.NAME),
             "eu": m.NAME in EU_COUNTRIES,
@@ -192,6 +216,8 @@ def main():
             "points": points,
         }
         breakdown = getattr(m, "EMPLOYER_BREAKDOWN", None)
+        if city == "Bern":
+            breakdown = m.BERN_NOTE
         if breakdown:
             entry["costNote"] = breakdown
         countries.append(entry)
@@ -213,6 +239,7 @@ def main():
             "currency": "EUR",
             "fetched": datetime.date.today().isoformat(),
             "fxAsOf": fx_as_of(fx) if fx else None,
+            "rates": {m.CURRENCY: rates[m.CURRENCY] for m in mods if m.CURRENCY != "EUR"},
             "usYear": us_cities[0].get("year") if us_cities else None,
             "usUpdated": us_updated() if us_cities else None,
             "usFxEurUsd": us_fx_eur_usd() if us_cities else None,
