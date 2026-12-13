@@ -500,6 +500,7 @@ tbody tr:hover { background: var(--color-surface-raised); }
   }
 }
 
+th.comparison-col { white-space: normal; min-width: 6rem; }
 .comparison {
   display: flex;
   align-items: center;
@@ -560,4 +561,6 @@ button.cname:hover, #breakdown a { color: var(--color-primary); }
   .comparison select, .comparison button, button.cname { min-height: 44px; }
   #freshness { margin-left: 0; }
   tbody td.comparison-col { border-top: 1px solid var(--color-border); }
+  tbody td.cost-per-net:has(+ td.comparison-col) { grid-column: 1 / -1; border-right: 0; }
+  tbody td.comparison-col + td.living-col { grid-column: 1 / -1; }
 }

@@ -46,23 +46,25 @@ async function check(browser, url, width, colorScheme) {
   await page.uncheck("#euOnly");
   await page.selectOption("#reference","Estonia");
   await page.check("#showLivingCosts");
-  await page.selectOption("#basis","surplus");
+  assert.deepEqual(await page.locator("th.comparison-col").allTextContents(),
+    ["Net vs Tallinn", "After costs vs Tallinn"]);
+  const after = 'th[data-sort="surplusDifference"]';
+  const deltas = page.locator("td.comparison-col:last-child");
   if (width <= 520) {
-    await page.selectOption("#sortField","difference");
+    await page.selectOption("#sortField","surplusDifference");
     await page.click("#sortDirection");
   } else {
-    await page.click("th.comparison-col");
-    await page.click("th.comparison-col");
+    await page.click(after);
+    await page.click(after);
   }
-  const before = await page.locator("td.comparison-col").allTextContents();
+  const before = await deltas.allTextContents();
   assert.equal(before.length, 3);
   assert(!before.includes("—"));
   await page.reload();
   await count(3);
-  assert.equal(await page.inputValue("#sortField"),"difference");
-  assert.equal(await page.inputValue("#basis"),"surplus");
-  assert.equal(await page.getAttribute("th.comparison-col","aria-sort"),"ascending");
-  assert.deepEqual(await page.locator("td.comparison-col").allTextContents(),before);
+  assert.equal(await page.inputValue("#sortField"),"surplusDifference");
+  assert.equal(await page.getAttribute(after,"aria-sort"),"ascending");
+  assert.deepEqual(await deltas.allTextContents(),before);
   assert.equal(calls,1);
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await page.click(".cname");
@@ -71,7 +73,19 @@ async function check(browser, url, width, colorScheme) {
   await page.fill("#search","[");
   await count(0);
   await page.fill("#search","^Tallinn$");
+  assert.deepEqual(await page.locator("td.comparison-col").allTextContents(), ["€0", "€0"]);
+  await page.click("[data-mode=gross]");
+  await page.fill("#search","^Paris$");
+  const living = require("../data/cost_of_living.json").costOfLiving;
+  const netAt100k = name => require("../data/formula.json").countries.find(c => c.name === name)
+    .points.find(p => p.gross === 100000).net;
+  const gap = netAt100k("France") - netAt100k("Estonia");
+  const signed = n => (n < 0 ? "−" : n > 0 ? "+" : "") + "€" + Math.abs(n).toLocaleString("en-IE");
+  assert.deepEqual(await page.locator("td.comparison-col").allTextContents(),
+    [signed(gap), signed(gap - living.France + living.Estonia)]);
+  await page.fill("#search","^Tallinn$");
   await page.uncheck("#showLivingCosts");
+  assert.equal(await page.locator("td.comparison-col").count(), 1);
   assert.equal(await page.innerText("td.comparison-col"),"€0");
   await page.click("[data-mode=gross]");
   await page.fill("#amount","10000");

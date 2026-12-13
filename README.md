@@ -43,13 +43,13 @@ python3 -m http.server 8000   # then visit http://localhost:8000
 ```
 
 Select **Compare with** to see a signed difference against any location, even
-one hidden by the current filters. With living costs shown you can compare
-the remaining income instead. For a fixed net target, the net difference is
+one hidden by the current filters. Showing living costs adds a second difference
+column comparing income after each city's expenses. For a fixed net target, the net difference is
 zero by definition. Select a location name for deductions, employer extras,
 the supported range if unavailable, and a link to the model.
 
 The URL preserves the annual EUR amount, display settings, manual exchange
-rate, filters (including the search expression), reference, comparison basis
+rate, filters (including the search expression), reference
 and sorting. Example: `?mode=gross&amount=100000&ref=Estonia&q=Paris%7CTallinn`.
 A live exchange rate may change between visits.
 
