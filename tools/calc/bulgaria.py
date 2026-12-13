@@ -31,7 +31,7 @@ EMPLOYER_RATE = 0.1372 + 0.0480 + 0.005   # 19.02% (incl. representative 0.5% ac
 INCOME_TAX = 0.10
 
 
-def compute(gross):
+def compute(gross, *, breakdown=False):
     """Return (employer_cost, net) in EUR, assuming 12 equal monthly pays."""
     monthly_gross = gross / 12
     base = (7 * min(monthly_gross, MONTHLY_CAP_JAN_JUL)
@@ -42,4 +42,5 @@ def compute(gross):
 
     net = gross - employee_contrib - income_tax
     employer_cost = gross + base * EMPLOYER_RATE
-    return employer_cost, net
+    result = (employer_cost, net)
+    return result + (employee_contrib,) if breakdown else result

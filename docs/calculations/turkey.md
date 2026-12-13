@@ -12,7 +12,7 @@
 | Calculation currency | TRY |
 | Model | Single employee; see assumptions below |
 | Employer-cost summary | Social security (SGK) 21.75% + unemployment 2% (capped at TRY 297,270/mo) |
-| Calculation fingerprint | `6c1ecaf341d7` |
+| Calculation fingerprint | `2d54c9020f48` |
 | Primary-source evidence | [13 source URLs in the dossier](../research/2026/turkey.md) |
 | Calculation-module links | Named in the model notes below; direct URLs have not yet been recorded. |
 
@@ -68,7 +68,7 @@ This is the exact function used to build the salary dataset. Shared progressive
 tax brackets use [`engine.progressive`](../../tools/calc/engine.py).
 
 ```python
-def compute(gross):
+def compute(gross, *, breakdown=False):
     """Return (employer_cost, net) in TRY; build_formula converts to EUR."""
     base = min(max(gross, SGK_MIN), SGK_MAX)
     ee_contrib = base * (EE_SGK + EE_UNEMP)
@@ -81,7 +81,8 @@ def compute(gross):
 
     net = gross - ee_contrib - income_tax - stamp
     employer_cost = gross + base * (ER_SGK + ER_UNEMP)
-    return employer_cost, net
+    result = (employer_cost, net)
+    return result + (ee_contrib,) if breakdown else result
 ```
 
 ## Verification checklist

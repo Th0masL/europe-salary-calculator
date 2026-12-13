@@ -30,7 +30,7 @@ HEALTH_CARE = 0.011
 ER_RATE = 0.171 + 0.0191 + 0.0031 + 0.0051 + 0.0006
 
 
-def compute(gross):
+def compute(gross, *, breakdown=False):
     """Return (employer_cost, net) for an annual gross salary, in EUR."""
     tyel = gross * EE_TYEL
     unemployment = gross * EE_UNEMPLOYMENT
@@ -60,4 +60,5 @@ def compute(gross):
 
     net = gross - tyel - unemployment - daily - state - municipal - health - yle
     employer_cost = gross * (1 + ER_RATE)
-    return employer_cost, net
+    result = (employer_cost, net)
+    return result + (tyel + unemployment + daily + health,) if breakdown else result

@@ -32,10 +32,11 @@ INCOME_TAX = 0.10           # flat, on gross − contributions
 EMPLOYER_CAM = 0.0225
 
 
-def compute(gross):
+def compute(gross, *, breakdown=False):
     """Return (employer_cost, net) for an annual gross salary, in EUR."""
     employee = gross * EMPLOYEE_SS
     income_tax = (gross - employee) * INCOME_TAX   # base = gross − contributions
     net = gross - employee - income_tax            # = gross * 0.585
     employer_cost = gross * (1 + EMPLOYER_CAM)
-    return employer_cost, net
+    result = (employer_cost, net)
+    return result + (employee,) if breakdown else result

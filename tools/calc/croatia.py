@@ -48,7 +48,7 @@ TAX_BRACKETS = [(60000, 0.23), (INF, 0.33)]    # Zagreb; national default is 20%
 SPLIT = [(60000, .215), (INF, .32)]
 
 
-def compute(gross, city="Zagreb"):
+def compute(gross, city="Zagreb", *, breakdown=False):
     """Return (employer_cost, net) for an annual gross salary, in EUR."""
     employer_cost = gross * (1 + EMPLOYER_HEALTH)
 
@@ -57,4 +57,5 @@ def compute(gross, city="Zagreb"):
     income_tax = progressive(taxable, {"Split": SPLIT, "Zagreb": TAX_BRACKETS}[city])
 
     net = gross - pension - income_tax
-    return employer_cost, net
+    result = (employer_cost, net)
+    return result + (pension,) if breakdown else result

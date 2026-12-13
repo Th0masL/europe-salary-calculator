@@ -12,7 +12,7 @@
 | Calculation currency | EUR |
 | Model | Single employee; see assumptions below |
 | Employer-cost summary | Named small business-services scenario: low AWf/Aof + Wko + sector-43 Whk + Zvw = 16.77% to €79,409; pension excluded |
-| Calculation fingerprint | `9f67774502a9` |
+| Calculation fingerprint | `b21506a2c2ca` |
 | Primary-source evidence | [15 source URLs in the dossier](../research/2026/netherlands.md) |
 | Calculation-module links | Named in the model notes below; direct URLs have not yet been recorded. |
 
@@ -87,14 +87,15 @@ def _labour_credit(income):
         return 5300 + 0.01950 * (income - 25845)
     return max(0.0, 5685 - 0.06510 * (income - 45592))
 
-def compute(gross):
+def compute(gross, *, breakdown=False):
     """Return (employer_cost, net) for an annual gross salary, in EUR."""
     tax = progressive(gross, BRACKETS)
     tax = math.floor(max(0.0, tax - _general_credit(gross) - _labour_credit(gross)) + .5)
 
     net = gross - tax
     employer_cost = gross + min(gross, MAX_PREMIUM_WAGE) * ER_STATUTORY
-    return employer_cost, net
+    result = (employer_cost, net)
+    return result + (None,) if breakdown else result
 ```
 
 ## Verification checklist

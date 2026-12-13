@@ -12,7 +12,7 @@
 | Calculation jurisdiction | Georgia |
 | Calculation currency | USD; website output converted to EUR |
 | Build exchange rate | 1 EUR = 1.1340 USD |
-| Calculation fingerprint | `6b5c9bd1c1a2` |
+| Calculation fingerprint | `524928ec65e0` |
 | Official source links | 28; see the [shared US methodology](README.md) |
 
 ## Representative outputs

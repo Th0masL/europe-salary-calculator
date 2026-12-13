@@ -12,7 +12,7 @@
 | Calculation currency | NOK |
 | Model | Single employee; see assumptions below |
 | Employer-cost summary | Zone-I floor: employer NI 14.1% + minimum OTP 2% through 12G + employer NI on OTP; variable premiums excluded |
-| Calculation fingerprint | `fe9d42750972` |
+| Calculation fingerprint | `e84dc8739144` |
 | Primary-source evidence | [19 source URLs in the dossier](../research/2026/norway.md) |
 | Calculation-module links | Named in the model notes below; direct URLs have not yet been recorded. |
 
@@ -70,7 +70,7 @@ This is the exact function used to build the salary dataset. Shared progressive
 tax brackets use [`engine.progressive`](../../tools/calc/engine.py).
 
 ```python
-def compute(gross):
+def compute(gross, *, breakdown=False):
     """Return (employer_cost, net) in NOK; build_formula converts to EUR."""
     minstefradrag = min(MINSTEFRADRAG_RATE * gross, MINSTEFRADRAG_MAX)
     taxable_general = max(0.0, gross - minstefradrag - PERSONFRADRAG)
@@ -81,7 +81,8 @@ def compute(gross):
     net = gross - ordinary_tax - bracket_tax - ni
     otp = OTP_RATE * min(gross, 12 * G)
     employer_cost = gross * (1 + ER_RATE) + otp * (1 + ER_RATE)
-    return employer_cost, net
+    result = (employer_cost, net)
+    return result + (ni,) if breakdown else result
 ```
 
 ## Verification checklist

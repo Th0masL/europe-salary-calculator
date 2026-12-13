@@ -50,7 +50,7 @@ def _employer_ss(salary):
     return max(0.0, .25 * base - 4 * reduction)
 
 
-def compute(gross):
+def compute(gross, *, breakdown=False):
     salary = gross / 12.92
     ordinary = max(0.0, EE_SS * 12 * salary - _work_bonus(salary))
     employee_ss = ordinary + EE_SS * .85 * salary
@@ -58,4 +58,5 @@ def compute(gross):
     taxable = max(0.0, before_expenses - min(.30 * before_expenses, EXPENSE_CAP))
     federal = max(0.0, progressive(taxable, BRACKETS) - TAX_CREDIT)
     net = gross - employee_ss - federal - COMMUNAL * federal - _csss(salary)
-    return gross + _employer_ss(salary), net
+    result = (gross + _employer_ss(salary), net)
+    return result + (employee_ss + _csss(salary),) if breakdown else result

@@ -12,7 +12,7 @@
 | Calculation currency | EUR |
 | Model | Single employee; see assumptions below |
 | Employer-cost summary | Unemployment 0.5% + Labour Fund 0.2% + Chamber 0.27% + Podgorica surtax (15% of PIT) |
-| Calculation fingerprint | `564458d8e27a` |
+| Calculation fingerprint | `b5d92dbeca89` |
 | Primary-source evidence | [15 source URLs in the dossier](../research/2026/montenegro.md) |
 | Calculation-module links | Named in the model notes below; direct URLs have not yet been recorded. |
 
@@ -70,7 +70,7 @@ This is the exact function used to build the salary dataset. Shared progressive
 tax brackets use [`engine.progressive`](../../tools/calc/engine.py).
 
 ```python
-def compute(gross):
+def compute(gross, *, breakdown=False):
     """Return (employer_cost, net) for an annual gross salary, in EUR."""
     pension = gross * PENSION_RATE
     unemployment = gross * UNEMPLOYMENT
@@ -80,7 +80,8 @@ def compute(gross):
     net = gross - pension - unemployment - income_tax
     employer_cost = (gross + gross * (UNEMPLOYMENT + LABOUR_FUND + CHAMBER)
                      + income_tax * SURTAX)
-    return employer_cost, net
+    result = (employer_cost, net)
+    return result + (pension + unemployment,) if breakdown else result
 ```
 
 ## Verification checklist

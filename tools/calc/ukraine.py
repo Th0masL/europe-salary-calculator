@@ -23,10 +23,11 @@ MILITARY = 0.05
 USC = 0.22
 
 
-def compute(gross):
+def compute(gross, *, breakdown=False):
     """Return (employer_cost, net) in UAH for 12 equal monthly payments."""
     monthly_gross = gross / 12
     usc_base = 12 * min(monthly_gross, MONTHLY_USC_CAP)
     net = gross * (1 - PIT - MILITARY)
     employer_cost = gross + USC * usc_base
-    return employer_cost, net
+    result = (employer_cost, net)
+    return result + (0,) if breakdown else result

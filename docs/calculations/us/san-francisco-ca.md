@@ -12,7 +12,7 @@
 | Calculation jurisdiction | California |
 | Calculation currency | USD; website output converted to EUR |
 | Build exchange rate | 1 EUR = 1.1340 USD |
-| Calculation fingerprint | `d5c854ed64c6` |
+| Calculation fingerprint | `3a49fe36dd49` |
 | Official source links | 28; see the [shared US methodology](README.md) |
 
 ## Representative outputs

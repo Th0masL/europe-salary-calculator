@@ -12,7 +12,7 @@
 | Calculation currency | RSD |
 | Model | Single employee; see assumptions below |
 | Employer-cost summary | Ordinary payroll before annual tax: PIO 10% + health 5.15%, capped at official 2026 monthly maximum |
-| Calculation fingerprint | `032cd532b4bc` |
+| Calculation fingerprint | `5591a794c4cd` |
 | Primary-source evidence | [11 source URLs in the dossier](../research/2026/serbia.md) |
 | Calculation-module links | Named in the model notes below; direct URLs have not yet been recorded. |
 
@@ -66,7 +66,7 @@ This is the exact function used to build the salary dataset. Shared progressive
 tax brackets use [`engine.progressive`](../../tools/calc/engine.py).
 
 ```python
-def compute(gross):
+def compute(gross, *, breakdown=False):
     """Return (employer_cost, net) in RSD; build_formula converts to EUR."""
     base = min(max(gross, MIN_BASE), MAX_BASE)
     employee = EE_RATE * base
@@ -74,7 +74,8 @@ def compute(gross):
 
     net = gross - employee - pit
     employer_cost = gross + ER_RATE * base
-    return employer_cost, net
+    result = (employer_cost, net)
+    return result + (employee,) if breakdown else result
 ```
 
 ## Verification checklist

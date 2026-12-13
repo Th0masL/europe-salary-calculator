@@ -12,7 +12,7 @@
 | Calculation currency | EUR |
 | Model | Single employee; see assumptions below |
 | Employer-cost summary | Work insurance contribution (CAM) 2.25% only (pension/health are employee-side) |
-| Calculation fingerprint | `a06b26182ae2` |
+| Calculation fingerprint | `02cd491d1e24` |
 | Primary-source evidence | [15 source URLs in the dossier](../research/2026/romania.md) |
 | Calculation-module links | Named in the model notes below; direct URLs have not yet been recorded. |
 
@@ -68,13 +68,14 @@ This is the exact function used to build the salary dataset. Shared progressive
 tax brackets use [`engine.progressive`](../../tools/calc/engine.py).
 
 ```python
-def compute(gross):
+def compute(gross, *, breakdown=False):
     """Return (employer_cost, net) for an annual gross salary, in EUR."""
     employee = gross * EMPLOYEE_SS
     income_tax = (gross - employee) * INCOME_TAX   # base = gross − contributions
     net = gross - employee - income_tax            # = gross * 0.585
     employer_cost = gross * (1 + EMPLOYER_CAM)
-    return employer_cost, net
+    result = (employer_cost, net)
+    return result + (employee,) if breakdown else result
 ```
 
 ## Verification checklist

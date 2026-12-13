@@ -45,7 +45,7 @@ TOP_RATE, TOP_THRESHOLD = 0.075, 777900
 ADDL_RATE, ADDL_THRESHOLD = 0.05, 2592700
 
 
-def compute(gross):
+def compute(gross, *, breakdown=False):
     """Return (employer_cost, net) in DKK; build_formula converts to EUR."""
     am_base = gross - ATP_EE
     am_bidrag = AM_RATE * am_base
@@ -64,4 +64,5 @@ def compute(gross):
 
     net = gross - ATP_EE - am_bidrag - tax
     employer_cost = gross + ATP_ER + EMPLOYER_FUNDS
-    return employer_cost, net
+    result = (employer_cost, net)
+    return result + (ATP_EE,) if breakdown else result

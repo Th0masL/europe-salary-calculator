@@ -58,11 +58,12 @@ def _labour_credit(income):
     return max(0.0, 5685 - 0.06510 * (income - 45592))   # €0 at €132,920
 
 
-def compute(gross):
+def compute(gross, *, breakdown=False):
     """Return (employer_cost, net) for an annual gross salary, in EUR."""
     tax = progressive(gross, BRACKETS)
     tax = math.floor(max(0.0, tax - _general_credit(gross) - _labour_credit(gross)) + .5)
 
     net = gross - tax
     employer_cost = gross + min(gross, MAX_PREMIUM_WAGE) * ER_STATUTORY
-    return employer_cost, net
+    result = (employer_cost, net)
+    return result + (None,) if breakdown else result

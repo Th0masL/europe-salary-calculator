@@ -61,7 +61,7 @@ BERN = [(3300, .0155), (6600, .0165), (16400, .0285), (32500, .0365),
 BERN_NOTE = "Bern: AHV 5.3% + capped ALV 1.1% + FAK 1.5% + illustrative BVG 5%"
 
 
-def compute(gross, city="Bern"):
+def compute(gross, city="Bern", *, breakdown=False):
     """Return (employer_cost, net) in CHF; build_formula converts to EUR."""
     coord = _bvg_coord(gross)
     ee_social = AHV * gross + ALV * min(gross, ALV_CAP) + BVG_RATE * coord
@@ -89,4 +89,5 @@ def compute(gross, city="Bern"):
     er_social = (AHV * gross + ALV * min(gross, ALV_CAP)
                  + fak * gross + BVG_RATE * coord)
     employer_cost = gross + er_social
-    return employer_cost, net
+    result = (employer_cost, net)
+    return result + (ee_social,) if breakdown else result

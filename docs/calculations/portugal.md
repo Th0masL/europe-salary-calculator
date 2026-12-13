@@ -12,7 +12,7 @@
 | Calculation currency | EUR |
 | Model | Single employee; see assumptions below |
 | Employer-cost summary | Social Security 23.75% (includes FGS financing) + estimated office work-accident insurance 1.0% |
-| Calculation fingerprint | `ae4fbd2d976e` |
+| Calculation fingerprint | `0242caf6c44c` |
 | Primary-source evidence | [25 source URLs in the dossier](../research/2026/portugal.md) |
 | Calculation-module links | Named in the model notes below; direct URLs have not yet been recorded. |
 
@@ -76,7 +76,7 @@ This is the exact function used to build the salary dataset. Shared progressive
 tax brackets use [`engine.progressive`](../../tools/calc/engine.py).
 
 ```python
-def compute(gross):
+def compute(gross, *, breakdown=False):
     """Return (employer_cost, net) for an annual gross salary, in EUR."""
     ss = gross * EMPLOYEE_SS
     taxable = max(0.0, gross - max(SPECIFIC_DEDUCTION, ss))
@@ -86,7 +86,8 @@ def compute(gross):
 
     net = gross - ss - .95 * irs - solidarity
     employer_cost = gross * (1 + EMPLOYER_SS + EMPLOYER_WORK_ACCIDENT)
-    return employer_cost, net
+    result = (employer_cost, net)
+    return result + (ss,) if breakdown else result
 ```
 
 ## Verification checklist

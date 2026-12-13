@@ -12,7 +12,7 @@
 | Calculation currency | GBP |
 | Model | Single employee; see assumptions below |
 | Employer-cost summary | Employer NIC (Class 1) 15% above £5,000 |
-| Calculation fingerprint | `38a763725576` |
+| Calculation fingerprint | `3a20de93c185` |
 | Primary-source evidence | [13 source URLs in the dossier](../research/2026/united-kingdom.md) |
 | Calculation-module links | Named in the model notes below; direct URLs have not yet been recorded. |
 
@@ -85,13 +85,14 @@ def _employee_nic(gross):
                      + 0.02 * max(0.0, pay - 4_189), 2)
                for pay in _monthly_payments(gross))
 
-def compute(gross, city="London"):
+def compute(gross, city="London", *, breakdown=False):
     """Return (employer_cost, net) in GBP; build_formula converts to EUR."""
     net = gross - _income_tax(gross, city) - _employee_nic(gross)
     employer_nic = sum(round(0.15 * max(0.0, pay - 417), 2)
                        for pay in _monthly_payments(gross))
     employer_cost = gross + employer_nic
-    return employer_cost, net
+    result = (employer_cost, net)
+    return result + (_employee_nic(gross),) if breakdown else result
 ```
 
 ## Verification checklist

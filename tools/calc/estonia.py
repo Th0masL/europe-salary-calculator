@@ -39,7 +39,7 @@ INCOME_TAX = 0.22               # tulumaks, flat (no security surtax in 2026)
 BASIC_EXEMPTION = 8400
 
 
-def compute(gross):
+def compute(gross, *, breakdown=False):
     """Return (employer_cost, net) for an annual gross salary, in EUR."""
     employer_cost = gross * (1 + SOCIAL_TAX + EMPLOYER_UNEMPLOYMENT)
 
@@ -50,4 +50,5 @@ def compute(gross):
     income_tax = taxable * INCOME_TAX
 
     net = gross - unemployment - pension - income_tax
-    return employer_cost, net
+    result = (employer_cost, net)
+    return result + (unemployment + pension,) if breakdown else result

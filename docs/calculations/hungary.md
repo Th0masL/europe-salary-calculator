@@ -12,7 +12,7 @@
 | Calculation currency | EUR |
 | Model | Single employee; see assumptions below |
 | Employer-cost summary | Social contribution tax (szocho) 13%; conditional employer-wide rehabilitation contribution excluded |
-| Calculation fingerprint | `8c7e9622c0ff` |
+| Calculation fingerprint | `a6933e6a2c81` |
 | Primary-source evidence | [11 source URLs in the dossier](../research/2026/hungary.md) |
 | Calculation-module links | Named in the model notes below; direct URLs have not yet been recorded. |
 
@@ -62,13 +62,14 @@ This is the exact function used to build the salary dataset. Shared progressive
 tax brackets use [`engine.progressive`](../../tools/calc/engine.py).
 
 ```python
-def compute(gross):
+def compute(gross, *, breakdown=False):
     """Return (employer_cost, net) for an annual gross salary, in EUR."""
     employee = gross * EMPLOYEE_SS
     income_tax = gross * INCOME_TAX        # PIT base is gross, not gross − SS
     net = gross - employee - income_tax    # = gross * 0.665
     employer_cost = gross * (1 + EMPLOYER_SZOCHO)
-    return employer_cost, net
+    result = (employer_cost, net)
+    return result + (employee,) if breakdown else result
 ```
 
 ## Verification checklist

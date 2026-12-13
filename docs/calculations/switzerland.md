@@ -12,7 +12,7 @@
 | Calculation currency | CHF |
 | Model | Single employee; see assumptions below |
 | Employer-cost summary | Bern: AHV 5.3% + capped ALV 1.1% + FAK 1.5% + illustrative BVG 5% |
-| Calculation fingerprint | `91edfb5ee8c3` |
+| Calculation fingerprint | `20295eaabfae` |
 | Primary-source evidence | [19 source URLs in the dossier](../research/2026/switzerland.md) |
 | Calculation-module links | Named in the model notes below; direct URLs have not yet been recorded. |
 
@@ -90,7 +90,7 @@ def _bvg_coord(gross):
         return 0.0
     return max(BVG_MIN_COORD, min(gross, BVG_UPPER) - BVG_COORD_DED)
 
-def compute(gross, city="Bern"):
+def compute(gross, city="Bern", *, breakdown=False):
     """Return (employer_cost, net) in CHF; build_formula converts to EUR."""
     coord = _bvg_coord(gross)
     ee_social = AHV * gross + ALV * min(gross, ALV_CAP) + BVG_RATE * coord
@@ -118,7 +118,8 @@ def compute(gross, city="Bern"):
     er_social = (AHV * gross + ALV * min(gross, ALV_CAP)
                  + fak * gross + BVG_RATE * coord)
     employer_cost = gross + er_social
-    return employer_cost, net
+    result = (employer_cost, net)
+    return result + (ee_social,) if breakdown else result
 ```
 
 ## Verification checklist

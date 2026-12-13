@@ -19,6 +19,7 @@ import json
 import sys
 import urllib.request
 from pathlib import Path
+from sampling import sample
 
 ROOT = Path(__file__).resolve().parent.parent
 CALC_DIR = ROOT / "tools" / "calc"
@@ -198,14 +199,8 @@ def main():
         cur = getattr(m, "CURRENCY", "EUR")
         # work in the local currency (so caps/brackets are right), then to EUR
         rate = 1.0 if cur == "EUR" else rates[cur]  # EUR -> local
-        points = []
-        for gross_eur in SALARY_POINTS:
-            # Apply the city schedule before rounding the EUR result.
-            cost_loc, net_loc = (m.compute(gross_eur * rate, city) if regional
-                                 else m.compute(gross_eur * rate))
-            points.append({"gross": gross_eur,
-                           "cost": round(cost_loc / rate),
-                           "net": round(net_loc / rate)})
+        args = (city,) if regional else ()
+        points = sample(SALARY_POINTS, lambda g: m.compute(g, *args, breakdown=True), rate)
         entry = {
             "name": m.NAME if capital else f"{m.NAME} · {city}",
             "country": m.NAME, "city": city, "capital": capital,
@@ -243,7 +238,7 @@ def main():
             "usYear": us_cities[0].get("year") if us_cities else None,
             "usUpdated": us_updated() if us_cities else None,
             "usFxEurUsd": us_fx_eur_usd() if us_cities else None,
-            "provides": ["gross", "cost", "net"],
+            "provides": ["gross", "cost", "net", "social"],
             "salaryPoints": SALARY_POINTS,
             "note": ("Independent ground truth from published rates. Single filer, no "
                      "personal deductions beyond the mandatory ones. Estimates for comparison."),

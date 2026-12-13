@@ -38,7 +38,7 @@ NPD_THRESHOLD = 13836
 NPD_PHASEOUT = 0.49
 
 
-def compute(gross):
+def compute(gross, *, breakdown=False):
     """Return (employer_cost, net) for an annual gross salary, in EUR."""
     employee = VSD * min(gross, VSD_CAP) + PSD * gross   # VSD capped, PSD uncapped
     if gross <= NPD_THRESHOLD:
@@ -50,4 +50,5 @@ def compute(gross):
     net = gross - employee - income_tax
     employer_cost = (gross + min(gross, VSD_CAP) * ER_CAPPED_RATE
                      + gross * ER_UNCAPPED_RATE)
-    return employer_cost, net
+    result = (employer_cost, net)
+    return result + (employee,) if breakdown else result

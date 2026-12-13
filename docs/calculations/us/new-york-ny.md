@@ -12,7 +12,7 @@
 | Calculation jurisdiction | New York |
 | Calculation currency | USD; website output converted to EUR |
 | Build exchange rate | 1 EUR = 1.1340 USD |
-| Calculation fingerprint | `e978329d332c` |
+| Calculation fingerprint | `cded0438df0a` |
 | Official source links | 28; see the [shared US methodology](README.md) |
 
 ## Representative outputs

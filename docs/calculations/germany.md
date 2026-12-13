@@ -12,7 +12,7 @@
 | Calculation currency | EUR |
 | Model | Single employee; see assumptions below |
 | Employer-cost summary | Statutory floor: pension/unemployment + health/care (capped) + 0.15% insolvency; variable U1/U2 and accident insurance excluded |
-| Calculation fingerprint | `87b48cc4a8ae` |
+| Calculation fingerprint | `d0b45f8f3549` |
 | Primary-source evidence | [15 source URLs in the dossier](../research/2026/germany.md) |
 | Calculation-module links | Named in the model notes below; direct URLs have not yet been recorded. |
 
@@ -93,7 +93,7 @@ def _soli(income_tax):
                  max(0.0, SOLI_PHASEIN * (income_tax - SOLI_FREIGRENZE)))
     return math.floor(amount * 100) / 100
 
-def compute(gross):
+def compute(gross, *, breakdown=False):
     """Return (employer_cost, net) for an annual gross salary, in EUR."""
     pu_base = min(gross, PENSION_CAP)
     hc_base = min(gross, HEALTH_CAP)
@@ -108,7 +108,8 @@ def compute(gross):
     employer_cost = (gross + pu_base * EMPLOYER_PENS_UNEMP
                      + hc_base * EMPLOYER_HEALTH_CARE
                      + pu_base * EMPLOYER_INSOLVENCY)
-    return employer_cost, net
+    result = (employer_cost, net)
+    return result + (employee,) if breakdown else result
 ```
 
 ## Verification checklist

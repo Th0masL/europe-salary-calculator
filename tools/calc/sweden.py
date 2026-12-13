@@ -54,7 +54,7 @@ def employment_credit(work_income, allowance):
     return int(max(0.0, amount * MUNICIPAL))
 
 
-def compute(gross):
+def compute(gross, *, breakdown=False):
     """Return (employer_cost, net) in SEK; build_formula converts to EUR."""
     fixed_income = int(gross // 100) * 100
     allowance = basic_allowance(fixed_income)
@@ -70,4 +70,5 @@ def compute(gross):
 
     net = gross - income_tax
     employer_cost = gross * (1 + ER_RATE)
-    return employer_cost, net
+    result = (employer_cost, net)
+    return result + (0,) if breakdown else result

@@ -46,7 +46,7 @@ EMPLOYER_GESY = 0.029                     # GESY (health) — capped at GESY_CAP
 TAX_BRACKETS = [(22000, 0.0), (32000, 0.20), (42000, 0.25), (72000, 0.30), (INF, 0.35)]
 
 
-def compute(gross):
+def compute(gross, *, breakdown=False):
     """Return (employer_cost, net) for an annual gross salary, in EUR."""
     employee_si = min(gross, SI_CEILING) * EMPLOYEE_SI
     employee_gesy = min(gross, GESY_CAP) * EMPLOYEE_GESY
@@ -61,4 +61,5 @@ def compute(gross):
         + gross * EMPLOYER_COHESION
         + min(gross, GESY_CAP) * EMPLOYER_GESY
     )
-    return employer_cost, net
+    result = (employer_cost, net)
+    return result + (employee_si + employee_gesy,) if breakdown else result

@@ -12,7 +12,7 @@
 | Calculation currency | EUR |
 | Model | Single employee; see assumptions below |
 | Employer-cost summary | Holiday-Fund-exempt employer: SI 8.8% + Redundancy 1.2% + HRDF 0.5% (capped €68,904) + Cohesion 2% + GESY 2.9% |
-| Calculation fingerprint | `17ac3e50bb7d` |
+| Calculation fingerprint | `dfc274243c97` |
 | Primary-source evidence | [11 source URLs in the dossier](../research/2026/cyprus.md) |
 | Calculation-module links | Named in the model notes below; direct URLs have not yet been recorded. |
 
@@ -73,7 +73,7 @@ This is the exact function used to build the salary dataset. Shared progressive
 tax brackets use [`engine.progressive`](../../tools/calc/engine.py).
 
 ```python
-def compute(gross):
+def compute(gross, *, breakdown=False):
     """Return (employer_cost, net) for an annual gross salary, in EUR."""
     employee_si = min(gross, SI_CEILING) * EMPLOYEE_SI
     employee_gesy = min(gross, GESY_CAP) * EMPLOYEE_GESY
@@ -88,7 +88,8 @@ def compute(gross):
         + gross * EMPLOYER_COHESION
         + min(gross, GESY_CAP) * EMPLOYER_GESY
     )
-    return employer_cost, net
+    result = (employer_cost, net)
+    return result + (employee_si + employee_gesy,) if breakdown else result
 ```
 
 ## Verification checklist

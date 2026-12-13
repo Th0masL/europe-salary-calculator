@@ -12,7 +12,7 @@
 | Calculation currency | EUR |
 | Model | Single employee; see assumptions below |
 | Employer-cost summary | VSAOI/solidarity 23.59% cash rate with 9.09%-of-excess refund + €4.32 risk fee |
-| Calculation fingerprint | `9d1fee243609` |
+| Calculation fingerprint | `d2dd25a78195` |
 | Primary-source evidence | [15 source URLs in the dossier](../research/2026/latvia.md) |
 | Calculation-module links | Named in the model notes below; direct URLs have not yet been recorded. |
 
@@ -56,7 +56,7 @@ This is the exact function used to build the salary dataset. Shared progressive
 tax brackets use [`engine.progressive`](../../tools/calc/engine.py).
 
 ```python
-def compute(gross):
+def compute(gross, *, breakdown=False):
     """Return (employer_cost, net) for an annual gross salary, in EUR."""
     employee_cash = gross * EE_NSIC
     excess = max(0.0, gross - NSIC_CAP)
@@ -73,7 +73,8 @@ def compute(gross):
     net = gross - employee_cash - ordinary_pit - additional_tax + solidarity_pit_advance
     employer_refund = 0.0909 * excess
     employer_cost = gross + gross * ER_NSIC - employer_refund + RISK_FEE
-    return employer_cost, net
+    result = (employer_cost, net)
+    return result + (employee_cash,) if breakdown else result
 ```
 
 ## Verification checklist

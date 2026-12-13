@@ -12,7 +12,7 @@
 | Calculation jurisdiction | Washington |
 | Calculation currency | USD; website output converted to EUR |
 | Build exchange rate | 1 EUR = 1.1340 USD |
-| Calculation fingerprint | `6cd33115fbd4` |
+| Calculation fingerprint | `7a41c0ab3de4` |
 | Official source links | 28; see the [shared US methodology](README.md) |
 
 ## Representative outputs

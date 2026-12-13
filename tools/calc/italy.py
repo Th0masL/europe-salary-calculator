@@ -35,7 +35,7 @@ def _wedge_relief(income):
     return 0.0, 0.0
 
 
-def compute(gross, city="Rome"):
+def compute(gross, city="Rome", *, breakdown=False):
     pension_base = min(gross, CAP)
     employee_ss = (.0919 * pension_base + gross * (.005 / 3)
                    + .01 * max(pension_base - EXTRA_START, 0))
@@ -58,4 +58,5 @@ def compute(gross, city="Rome"):
 
     employer_inps = .2381 * pension_base + .05503333 * gross
     tfr = gross / 13.5 - .005 * pension_base
-    return gross + employer_inps + .004 * gross + tfr, net
+    result = (gross + employer_inps + .004 * gross + tfr, net)
+    return result + (employee_ss,) if breakdown else result

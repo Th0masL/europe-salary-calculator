@@ -94,7 +94,7 @@ def _cehr(rfr):
     return 0.03 * max(0.0, min(rfr, 500000) - 250000) + 0.04 * max(0.0, rfr - 500000)
 
 
-def compute(gross):
+def compute(gross, *, breakdown=False):
     """Return (employer_cost, net) for an annual gross salary, in EUR."""
     contributions, non_deductible = _employee(gross)
     deductible = contributions - non_deductible
@@ -107,4 +107,5 @@ def compute(gross):
 
     net = gross - contributions - income_tax - _cehr(taxable)
     employer_cost = gross + _employer(gross)
-    return employer_cost, net
+    result = (employer_cost, net)
+    return result + (contributions,) if breakdown else result

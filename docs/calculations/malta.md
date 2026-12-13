@@ -12,7 +12,7 @@
 | Calculation currency | EUR |
 | Model | Single employee; see assumptions below |
 | Employer-cost summary | Class 1 social security (capped ~€55.93/wk) + Maternity Fund 0.3% |
-| Calculation fingerprint | `fded94e7a299` |
+| Calculation fingerprint | `dc3358fd0082` |
 | Primary-source evidence | [11 source URLs in the dossier](../research/2026/malta.md) |
 | Calculation-module links | Named in the model notes below; direct URLs have not yet been recorded. |
 
@@ -68,7 +68,7 @@ This is the exact function used to build the salary dataset. Shared progressive
 tax brackets use [`engine.progressive`](../../tools/calc/engine.py).
 
 ```python
-def compute(gross):
+def compute(gross, *, breakdown=False):
     """Return (employer_cost, net) for an annual gross salary, in EUR."""
     annual_basic = max(0.0, gross - STATUTORY_PAYMENTS)
     weekly_basic = annual_basic / WEEKS
@@ -80,7 +80,8 @@ def compute(gross):
 
     net = gross - ssc - income_tax
     employer_cost = gross + ssc + maternity
-    return employer_cost, net
+    result = (employer_cost, net)
+    return result + (ssc,) if breakdown else result
 ```
 
 ## Verification checklist

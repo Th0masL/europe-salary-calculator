@@ -71,7 +71,7 @@
   var DATA = window.SALARY_DATA_FORMULA;
   if (!DATA) {
     document.getElementById("resultsBody").innerHTML =
-      '<tr><td colspan="9" class="empty">Could not load the salary calculation data.</td></tr>';
+      '<tr><td colspan="10" class="empty">Could not load the salary calculation data.</td></tr>';
     return;
   }
 
@@ -130,6 +130,8 @@
     fxSource: storedOverride ? "manual" : cachedFx ? "cached" : "bundled",
     fxDate: initialFx ? initialFx.date || null : null,
     search: "",
+    reference: "",
+    basis: "net",
     sortKey: "net",
     sortDir: -1, // -1 desc, 1 asc
   };
@@ -137,17 +139,22 @@
   // Hydrate from the URL query so views are shareable/bookmarkable.
   (function readURL() {
     var q = new URLSearchParams(location.search);
-    if (MODES[q.get("mode")]) state.mode = q.get("mode");
+    if (Object.hasOwn(MODES, q.get("mode"))) state.mode = q.get("mode");
     var amt = parseFloat(q.get("amount"));
-    if (!isNaN(amt) && amt > 0) state.amount = amt;
+    if (Number.isFinite(amt) && amt > 0) state.amount = amt;
     if (q.get("eu") === "1") state.euOnly = true;
     if (q.get("euro") === "1") state.euroOnly = true;
     if (q.get("monthly") === "1") state.monthly = true;
     if (q.get("cities") === "1") state.showCities = true;
     if (q.get("living") === "1") state.showLivingCosts = true;
     if (q.get("currency") === "USD") state.displayCurrency = "USD";
+    state.search = (q.get("q") || "").slice(0, 160);
+    if (MASTER.includes(q.get("ref"))) state.reference = q.get("ref");
+    if (state.showLivingCosts && q.get("basis") === "surplus") state.basis = "surplus";
+    state.sortKey = q.get("sort") || (state.mode === "net" ? "cost" : "net");
+    state.sortDir = q.get("dir") === "asc" || (!q.has("sort") && state.mode === "net") ? 1 : -1;
     var fx = parseFloat(q.get("fx"));
-    if (!isNaN(fx) && fx > 0) {
+    if (fx >= 0.01 && fx <= 100) {
       state.eurUsd = fx;
       state.fxSource = "manual";
       state.fxDate = null;
@@ -157,7 +164,14 @@
   function writeURL() {
     var q = new URLSearchParams();
     q.set("mode", state.mode);
-    q.set("amount", String(Math.round(state.amount)));
+    q.set("amount", String(state.amount));
+    if (state.search) q.set("q", state.search);
+    if (state.reference) {
+      q.set("ref", state.reference);
+      if (state.basis === "surplus") q.set("basis", state.basis);
+    }
+    q.set("sort", state.sortKey);
+    q.set("dir", state.sortDir === 1 ? "asc" : "desc");
     if (state.euOnly) q.set("eu", "1");
     if (state.euroOnly) q.set("euro", "1");
     if (state.monthly) q.set("monthly", "1");
@@ -179,6 +193,7 @@
           gross: point.gross / state.eurUsd,
           cost: point.cost / state.eurUsd,
           net: point.net / state.eurUsd,
+          social: point.social / state.eurUsd,
         };
       });
     }
@@ -218,6 +233,7 @@
       gross: lerpKey("gross"),
       cost: lerpKey("cost"),
       net: lerpKey("net"),
+      social: lerpKey("social"),
     };
     res[axis] = value; // keep the input exact
     if (res.net != null && res.net < 0) res.net = 0;
@@ -252,7 +268,22 @@
     return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
   }
 
-  function compute(query) {
+  function signedDifference(value) {
+    var rounded = Math.sign(value) * Math.round(toDisplayCurrency(Math.abs(value)) / (state.monthly ? 12 : 1));
+    return (rounded > 0 ? "+" : rounded < 0 ? "−" : "") + money(Math.abs(value));
+  }
+
+  function referenceValue() {
+    if (!state.reference) return null;
+    var c = META[state.reference];
+    var result = solve(c, state.mode, state.amount);
+    if (!result) return null;
+    if (state.basis === "net") return result.net;
+    var living = COL[c.name] ?? c.costOfLiving;
+    return living == null ? null : result.net - living;
+  }
+
+  function compute(query, baseline) {
     var byName = {};
     DATA.countries.forEach(function (c) { byName[c.name] = c; });
 
@@ -294,10 +325,12 @@
           base.netRatio = base.costPerNet = base.surplus = null;
           return base;
         }
+        base.social = s.social;
         base.cost = s.cost; base.gross = s.gross; base.net = s.net;
         base.netRatio = (s.cost > 0 && s.net != null) ? s.net / s.cost : null;
         base.costPerNet = (s.net > 0 && s.cost != null) ? s.cost / s.net : null;
         base.surplus = (s.net != null && col != null) ? s.net - col : null;
+        base.difference = baseline == null || base[state.basis] == null ? null : base[state.basis] - baseline;
         return base;
       });
 
@@ -327,13 +360,16 @@
       }
     }
     document.getElementById("search").setAttribute("aria-invalid", String(invalid));
-    var rows = invalid ? [] : compute(query);
+    syncComparison();
+    var baseline = referenceValue();
+    var rows = invalid ? [] : compute(query, baseline);
+    visibleRows = rows;
     var body = document.getElementById("resultsBody");
     document.getElementById("resultsTable").classList.toggle("show-living-costs", state.showLivingCosts);
 
     if (!rows.length) {
       var message = invalid ? "Invalid search pattern. Try Barc|Paris|Chica." : "No locations match your filters.";
-      body.innerHTML = '<tr><td colspan="9" class="empty" role="status">' + message + "</td></tr>";
+      body.innerHTML = '<tr><td colspan="10" class="empty" role="status">' + message + "</td></tr>";
     } else {
       body.innerHTML = rows.map(function (r, idx) {
         var hasSurplus = r.surplus != null;
@@ -354,7 +390,8 @@
           "<tr>" +
             '<td class="rank">' + (idx + 1) + "</td>" +
             '<td class="country"><span class="country-cell"><span class="flag">' + esc(r.flag) +
-              '</span><span class="cname">' + esc(r.name) + "</span>" + tag + "</span></td>" +
+              '</span><button type="button" class="cname" aria-haspopup="dialog" data-row="' + idx + '">' +
+              esc(r.name) + "</button>" + tag + "</span></td>" +
             '<td class="val-strong" data-label="Employer cost">' + approx + costCell + "</td>" +
             '<td data-label="Gross">' + money(r.gross) + "</td>" +
             '<td class="val-net" data-label="Net take-home">' + money(r.net) + "</td>" +
@@ -362,40 +399,28 @@
             '<td class="cost-per-net" data-label="Cost per ' + (state.displayCurrency === "USD" ? "$" : "€") + '1 net">' +
               (r.costPerNet != null ? (state.displayCurrency === "USD" ? "$" : "€") + r.costPerNet.toFixed(2) : "—") + "</td>" +
             '<td class="living-col" data-label="Cost of living">' + money(r.costOfLiving) + "</td>" +
-            '<td class="living-col ' + surplusCls + '" data-label="After living costs">' +
+            '<td class="living-col surplus ' + surplusCls + '" data-label="After living costs">' +
               (hasSurplus ? (r.surplus >= 0 ? "+" : "−") + money(Math.abs(r.surplus)) : "—") + "</td>" +
+          (state.reference ? '<td class="comparison-col" data-label="' + esc(diffHeader.textContent) + '">' +
+            (r.difference == null ? "—" : signedDifference(r.difference)) + "</td>" : "") +
           "</tr>"
         );
       }).join("");
     }
 
-    renderRangeNotice(rows);
+    renderRangeNotice(rows, baseline);
     syncSortIndicators();
     writeURL();
   }
 
-  // Largest value of the current generated axis (annual).
-  function generatedRangeMax(rows) {
-    var m = 0;
-    rows.forEach(function (row) {
-      pointsInEur(row.location).forEach(function (p) {
-        if (p[state.mode] != null && p[state.mode] > m) m = p[state.mode];
-      });
-    });
-    return m;
-  }
-
-  function renderRangeNotice(rows) {
+  function renderRangeNotice(rows, baseline) {
+    var missing = rows.filter(function (row) { return row.net == null; }).length;
+    var messages = [];
+    if (missing) messages.push(missing + " of " + rows.length +
+      " locations outside the available range. Select a location for its limits.");
+    if (state.reference && baseline == null) messages.push("Reference unavailable for this amount.");
     var el = document.getElementById("rangeNotice");
-    var max = generatedRangeMax(rows);
-    if (max && state.amount > max) {
-      var per0 = state.monthly ? " / month" : " / year";
-      el.innerHTML = '<div class="card">Calculations cover values up to <b>' +
-        money(max) + "</b>" + per0 + ", so there's no data at <b>" +
-        money(state.amount) + "</b>.</div>";
-      return;
-    }
-    el.innerHTML = "";
+    el.innerHTML = messages.length ? '<div class="card">' + messages.join(" ") + "</div>" : "";
   }
 
   function syncSortIndicators() {
@@ -514,7 +539,11 @@
     return {rate: rate, date: date};
   }
 
+  var fxRevision = 0;
+  fxInput.addEventListener("input", function () { fxRevision++; });
+
   function fetchLatestFx(preserveDisplayedAmount, userInitiated) {
+    var revision = fxRevision;
     latestFxButton.disabled = true;
     latestFxButton.textContent = "Checking…";
     showFxFeedback("Contacting ECB…", "loading");
@@ -524,6 +553,7 @@
         return response.text();
       })
       .then(function (csv) {
+        if (revision !== fxRevision) return;
         var latest = parseEcbCsv(csv);
         try { localStorage.removeItem(FX_OVERRIDE_KEY); } catch (error) {}
         setFx(latest.rate, "ecb", latest.date, preserveDisplayedAmount);
@@ -532,6 +562,7 @@
         }
       })
       .catch(function () {
+        if (revision !== fxRevision) return;
         showFxFeedback("ECB refresh failed · keeping current rate", "error");
       })
       .then(function () {
@@ -545,7 +576,7 @@
       Date.now() - Number(cachedFx.fetchedAt) < FX_REFRESH_MS;
   }
 
-  function setMode(mode) {
+  function setMode(mode, restore) {
     state.mode = mode;
     document.querySelectorAll(".seg").forEach(function (b) {
       var selected = b.dataset.mode === mode;
@@ -553,10 +584,7 @@
       b.tabIndex = selected ? 0 : -1;
     });
     amountLabel.textContent = MODES[mode].label;
-    // sensible default sort per mode
-    state.sortKey = mode === "net" ? "cost" : "net";
-    state.sortDir = -1;
-    if (mode === "net") state.sortDir = 1; // cheapest employer cost first
+    if (!restore) resetSort();
     render();
   }
 
@@ -604,7 +632,7 @@
   });
   fxInput.addEventListener("change", function () {
     var rate = parseFloat(fxInput.value);
-    if (rate > 0) setFx(rate, "manual", null, true);
+    if (rate >= 0.01 && rate <= 100) setFx(rate, "manual", null, true);
     else renderFxStatus();
   });
   latestFxButton.addEventListener("click", function () { fetchLatestFx(true, true); });
@@ -623,10 +651,6 @@
   });
   document.getElementById("showLivingCosts").addEventListener("change", function (e) {
     state.showLivingCosts = e.target.checked;
-    if (!state.showLivingCosts && (state.sortKey === "costOfLiving" || state.sortKey === "surplus")) {
-      state.sortKey = state.mode === "net" ? "cost" : "net";
-      state.sortDir = state.mode === "net" ? 1 : -1;
-    }
     render();
   });
   document.getElementById("search").addEventListener("input", function (e) {
@@ -660,6 +684,108 @@
     render();
   });
 
+  var visibleRows = [];
+  var reference = document.getElementById("reference");
+  var basis = document.getElementById("basis");
+  var diffHeader = document.querySelector("th.comparison-col");
+  var sortField = document.getElementById("sortField");
+  var direction = document.getElementById("sortDirection");
+  var sortLabels = {
+    name: "Location", cost: "Employer cost", gross: "Gross", net: "Net take-home",
+    netRatio: "You keep", costPerNet: "Cost per unit net", costOfLiving: "Cost of living",
+    surplus: "After living costs", difference: "Difference"
+  };
+
+  function resetSort() {
+    state.sortKey = state.mode === "net" ? "cost" : "net";
+    state.sortDir = state.mode === "net" ? 1 : -1;
+  }
+
+  MASTER.slice().sort().forEach(function (name) {
+    var c = META[name];
+    reference.add(new Option(c.us ? name : c.country + " · " + c.city, name));
+  });
+  reference.value = state.reference;
+  reference.onchange = function () { state.reference = reference.value; render(); };
+  basis.onchange = function () { state.basis = basis.value; render(); };
+  sortField.onchange = function () { state.sortKey = sortField.value; render(); };
+  direction.onclick = function () { state.sortDir *= -1; render(); };
+  document.getElementById("search").value = state.search;
+
+  function syncComparison() {
+    if (!state.showLivingCosts || !state.reference) state.basis = "net";
+    basis.value = state.basis;
+    document.getElementById("basisLabel").hidden = !state.showLivingCosts || !state.reference;
+    diffHeader.hidden = !state.reference;
+    if (state.reference) {
+      diffHeader.textContent = (state.basis === "net" ? "Net" : "After costs") +
+        " vs " + META[state.reference].city;
+    }
+    sortField.options.length = 0;
+    Object.keys(sortLabels).forEach(function (key) {
+      if (!state.showLivingCosts && (key === "costOfLiving" || key === "surplus")) return;
+      if (!state.reference && key === "difference") return;
+      sortField.add(new Option(sortLabels[key], key));
+    });
+    sortField.value = state.sortKey;
+    if (!sortField.value) {
+      resetSort();
+      sortField.value = state.sortKey;
+    }
+    direction.textContent = state.sortDir === 1 ? "Ascending ↑" : "Descending ↓";
+    var dates = Object.values(window.LIVING_DATES || {}).sort();
+    var freshness = "European FX · " + formatDate(DATA.meta.fxAsOf);
+    if (state.showLivingCosts) {
+      freshness += " · Latest living costs · " + (dates.length ? formatDate(dates[dates.length - 1]) : "undated");
+      if (dates.length < MASTER.length || dates[0] !== dates[dates.length - 1]) freshness += " (mixed dates)";
+    }
+    document.getElementById("freshness").textContent = freshness;
+  }
+
+  document.getElementById("resultsBody").addEventListener("click", function (event) {
+    var button = event.target.closest("button[data-row]");
+    if (!button) return;
+    var row = visibleRows[button.dataset.row];
+    var c = row.location;
+    var dialog = document.getElementById("breakdown");
+    document.getElementById("breakdownTitle").textContent = row.name;
+    var fields = [];
+    function add(label, value) {
+      fields.push("<dt>" + label + "</dt><dd>" + esc(value) + "</dd>");
+    }
+    if (row.net == null) {
+      var pts = pointsInEur(c);
+      add("Minimum " + MODES[state.mode].noun, money(pts[0][state.mode]));
+      add("Maximum " + MODES[state.mode].noun, money(pts[pts.length - 1][state.mode]));
+    } else {
+      add("Total employer cost", money(row.cost));
+      add("Employer contributions & extras", money(row.cost - row.gross));
+      add("Gross pay", money(row.gross));
+      if (row.social == null) {
+        add("Tax & social insurance", money(row.gross - row.net));
+      } else {
+        add("Employee contributions", money(row.social));
+        add("Income tax & levies after credits", money(row.gross - row.net - row.social));
+      }
+      add("Net take-home", money(row.net));
+      add("Effective deduction rate", ((1 - row.net / row.gross) * 100).toFixed(1) + "%");
+      if (state.showLivingCosts) {
+        add("Cost of living", money(row.costOfLiving));
+        add("After living costs", money(row.surplus));
+      }
+    }
+    var slug = (c.us ? c.city : c.country).toLowerCase().replace(/[^a-z0-9]+/g, "-");
+    var url = "https://github.com/Th0masL/europe-salary-calculator/blob/main/docs/calculations/" +
+      (c.us ? "us/" : "") + slug + ".md";
+    var stamp = (window.LIVING_DATES || {})[c.name];
+    document.getElementById("breakdownContent").innerHTML =
+      "<p>" + c.year + " · Single, age 40, no children · " + (state.monthly ? "Monthly" : "Annual") +
+      " " + state.displayCurrency + "</p><dl>" + fields.join("") + "</dl><p>" + esc(row.costNote || "") +
+      "</p>" + (state.showLivingCosts ? "<p>Living costs · " + (stamp ? formatDate(stamp) : "undated") + "</p>" : "") +
+      '<a href="' + url + '" target="_blank" rel="noopener">Calculation and sources ↗</a>';
+    dialog.showModal();
+  });
+
   // init — reflect hydrated state into the DOM, then render
   document.getElementById("euOnly").checked = state.euOnly;
   document.getElementById("euroOnly").checked = state.euroOnly;
@@ -667,6 +793,6 @@
   document.getElementById("showCities").checked = state.showCities;
   document.getElementById("showLivingCosts").checked = state.showLivingCosts;
   applyCurrencyUI();
-  setMode(state.mode);
+  setMode(state.mode, true);
   if (state.fxSource !== "manual" && !cachedFxIsFresh()) fetchLatestFx(false, false);
 })();

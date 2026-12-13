@@ -148,7 +148,7 @@ def employer_payroll(gross, cfg):
     suta = min(gross, suta_base) * suta_rate
     return ss + medicare + FUTA + suta + configured_levies(gross, cfg, "employer")
 
-def compute(gross_usd, cfg):
+def compute(gross_usd, cfg, *, breakdown=False):
     """Return (employer_cost_usd, net_usd) for a single filer."""
     fed = progressive(max(0.0, gross_usd - FED_STD_DEDUCTION), FED_BRACKETS)
     state = state_income_tax(gross_usd, cfg)
@@ -161,7 +161,8 @@ def compute(gross_usd, cfg):
     emp_fica = employee_fica(gross_usd)
     net = gross_usd - fed - state - local - employee_levies - emp_fica - head_ee
     cost = gross_usd + employer_payroll(gross_usd, cfg) + head_er
-    return round(cost), round(net)
+    result = (round(cost), round(net))
+    return result + (round(emp_fica + employee_levies),) if breakdown else result
 ```
 
 ## Maintenance

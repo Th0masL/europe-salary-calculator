@@ -36,7 +36,7 @@ BRACKET = [(226100, 0.0), (318300, 0.017), (725050, 0.04),
            (980100, 0.137), (1467200, 0.168), (INF, 0.178)]
 
 
-def compute(gross):
+def compute(gross, *, breakdown=False):
     """Return (employer_cost, net) in NOK; build_formula converts to EUR."""
     minstefradrag = min(MINSTEFRADRAG_RATE * gross, MINSTEFRADRAG_MAX)
     taxable_general = max(0.0, gross - minstefradrag - PERSONFRADRAG)
@@ -47,4 +47,5 @@ def compute(gross):
     net = gross - ordinary_tax - bracket_tax - ni
     otp = OTP_RATE * min(gross, 12 * G)
     employer_cost = gross * (1 + ER_RATE) + otp * (1 + ER_RATE)
-    return employer_cost, net
+    result = (employer_cost, net)
+    return result + (ni,) if breakdown else result

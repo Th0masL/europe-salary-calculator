@@ -7,18 +7,18 @@ Method: for a single person in a 1-bedroom
 apartment, annual cost = (single-person monthly costs excl. rent + 1-bed
 average rent inside and outside the city centre) x 12, in EUR.
 
-Numbeo shows the single-person summary in EUR but the rent table in the city's
-LOCAL currency, so we convert rent via ExchangeRate-API. Currencies
-missing from the response
-and any fetch failure or implausible value fall back to the existing figure.
+Request EUR directly. Keep previous values on failure and retry on the next run.
 
 Usage:
-    python3 tools/fetch_numbeo.py
+    python3 tools/fetch_numbeo.py --help
 """
+import argparse
+import datetime
+from email.utils import parsedate_to_datetime
+import math
 import html as htmlmod
 import json
 import re
-import sys
 import time
 import urllib.error
 import urllib.request
@@ -26,23 +26,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 URL = "https://www.numbeo.com/cost-of-living/in/{}"
-FX_URL = "https://open.er-api.com/v6/latest/EUR"  # covers 160+ currencies incl. ALL/RSD/MDL/UAH
 
-# A complete, realistic Chrome request — a bare UA can trip CloudFlare/bot checks.
-HEADERS = {
-    "User-Agent": ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
-                   "(KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"),
-    "Accept": ("text/html,application/xhtml+xml,application/xml;q=0.9,"
-               "image/avif,image/webp,*/*;q=0.8"),
-    "Accept-Language": "en-US,en;q=0.9",
-    "Sec-Ch-Ua": '"Not_A Brand";v="8", "Chromium";v="120", "Google Chrome";v="120"',
-    "Sec-Ch-Ua-Mobile": "?0",
-    "Sec-Ch-Ua-Platform": '"Windows"',
-    "Sec-Fetch-Dest": "document",
-    "Sec-Fetch-Mode": "navigate",
-    "Sec-Fetch-Site": "none",
-    "Upgrade-Insecure-Requests": "1",
-}
+HEADERS = {"User-Agent": "EuropeSalaryCalculator/1.0", "Accept-Language": "en-US"}
+CACHE_DAYS = 90
+RETRY_FILE = ROOT / ".numbeo-retry"
+UTC = datetime.timezone.utc
 
 
 def log(msg):
@@ -104,7 +92,7 @@ def _rent(page, label):
 
 
 def parse(page):
-    """Return (single_person_eur, rent_local) or None if missing.
+    """Return (single_person_eur, centre_eur, outside_eur) or None if missing.
 
     Rent = the AVERAGE of the 1-bed city-centre and outside-of-centre rents (a
     balanced figure). Numbeo encodes currency symbols as HTML entities
@@ -114,111 +102,143 @@ def parse(page):
     s = re.search(r"single person are\D*?([\d,]+(?:\.\d+)?)", page)
     centre = _rent(page, "1 Bedroom Apartment in City Centre")
     outside = _rent(page, "1 Bedroom Apartment Outside of City Centre")
-    if not s or centre is None:
+    if not s or centre is None or outside is None:
         return None
-    rent = (centre + outside) / 2 if outside is not None else centre
-    return num(s.group(1)), rent
-
-
-def baseline():
-    """Return the current canonical values as a fallback for failed refreshes."""
-    path = ROOT / "data" / "cost_of_living.json"
-    if not path.exists():
-        return {}
-    return json.loads(path.read_text(encoding="utf-8")).get("costOfLiving", {})
+    return num(s.group(1)), centre, outside
 
 
 OUT_JSON = ROOT / "data" / "cost_of_living.json"
 OUT_JS = ROOT / "data" / "cost_of_living.js"
 
 
-def save(result, done):
-    doc = {"meta": {"source": "Numbeo (current)",
+def save(result, dates, components):
+    doc = {"meta": {"source": "Numbeo",
                     "method": "single person + avg(1-bed city-centre, outside-centre) rent, annual EUR",
-                    "refreshed": sorted(done)},
-           "costOfLiving": result}
+                    "updated": dates},
+           "components": components, "costOfLiving": result}
     OUT_JSON.write_text(json.dumps(doc, indent=2, ensure_ascii=False), encoding="utf-8")
     OUT_JS.write_text(
         "// AUTO-GENERATED from data/cost_of_living.json by tools/fetch_numbeo.py - do not edit.\n"
-        "window.COST_OF_LIVING = " + json.dumps(result, ensure_ascii=False) + ";\n",
+        "window.COST_OF_LIVING = " + json.dumps(result, ensure_ascii=False) + ";\n"
+        "window.LIVING_DATES = " + json.dumps(dates) + ";\n",
         encoding="utf-8")
 
 
-def main():
-    old = baseline()
-    # resume: start from baseline, overlay anything already done in a prior run
-    result, done = dict(old), set()
-    if OUT_JSON.exists():
-        prior = json.loads(OUT_JSON.read_text(encoding="utf-8"))
-        result.update(prior.get("costOfLiving", {}))
-        done = set(prior.get("meta", {}).get("refreshed", []))
+def retry_deadline(header, now):
+    """Retry-After may contain seconds or an HTTP date with a numeric offset."""
+    try:
+        value = (header or "").strip()
+        if value.isdecimal():
+            return now + datetime.timedelta(seconds=int(value))
+        deadline = parsedate_to_datetime(value)
+        if deadline.tzinfo is not None and deadline > now:
+            return deadline.astimezone(UTC)
+    except (ValueError, TypeError, OverflowError):
+        pass
+    return now + datetime.timedelta(days=1)
 
-    # optional batch size: `fetch_numbeo.py 5` only fetches 5 new cities, then stops
-    limit = int(sys.argv[1]) if len(sys.argv) > 1 else len(LOCATIONS)
-    fetched = 0
 
-    log("Fetching ECB FX rates …")
-    rates = json.loads(http(FX_URL))["rates"]  # EUR -> currency
-    log(f"  FX ok ({len(rates)} currencies). Already finalised: {len(done)}/{len(LOCATIONS)}"
-        f"; this run will fetch up to {limit}.")
+def annual_cost(sample):
+    if sample["currency"] != "EUR":
+        raise ValueError("Expected EUR")
+    expenses = sample["expenses"]
+    centre, outside = sample["rentCentre"], sample["rentOutside"]
+    if not all(math.isfinite(x) and x > 0 for x in (expenses, centre, outside)):
+        raise ValueError("Expected positive monthly expenses and rents")
+    return round((expenses + (centre + outside) / 2) * 12)
 
-    total = len(LOCATIONS)
-    for i, (name, (slug, cur)) in enumerate(LOCATIONS.items(), 1):
-        prev = old.get(name)
-        if name in done:
-            log(f"[{i}/{total}] {name}: already done → skip")
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description="Maintain the quarterly living-cost cache.")
+    parser.add_argument("limit", nargs="?", type=int, help="maximum number of requests")
+    parser.add_argument("--city", help="location key or Numbeo slug, e.g. Estonia or Tallinn")
+    parser.add_argument("--force", action="store_true", help="ignore sample age, respecting Retry-After")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--authorized", action="store_true",
+                      help="fetch online only with prior written permission from Numbeo")
+    mode.add_argument("--record", nargs=3, type=float, metavar=("EXPENSES", "CENTRE", "OUTSIDE"),
+                      help="store one manual monthly EUR sample for --city")
+    mode.add_argument("--rebuild", action="store_true", help="recalculate cached totals offline")
+    args = parser.parse_args(argv)
+    if args.record and not args.city:
+        parser.error("--record requires --city")
+    if args.limit is not None and args.limit < 1:
+        parser.error("limit must be positive")
+
+    doc = json.loads(OUT_JSON.read_text(encoding="utf-8")) if OUT_JSON.exists() else {}
+    result = doc.get("costOfLiving", {})
+    dates = doc.get("meta", {}).get("updated", {})
+    components = doc.get("components", {})
+    today = datetime.datetime.now(UTC).date()
+    cutoff = (today - datetime.timedelta(days=CACHE_DAYS)).isoformat()
+    names = [name for name, (slug, _) in LOCATIONS.items()
+             if not args.city or args.city.casefold() in (name.casefold(), slug.casefold())]
+    if not names or (args.city and len(names) != 1):
+        parser.error("Choose a unique location name or slug from LOCATIONS")
+    if args.rebuild:
+        for name in names:
+            if name in components:
+                result[name] = annual_cost(components[name])
+        save(result, dates, components)
+        return
+
+    pending = [name for name in names if args.force or args.record or
+               name not in result or dates.get(name, "") <= cutoff]
+    pending.sort(key=lambda name: dates.get(name, ""))
+    log(f"{len(pending)}/{len(names)} locations due or explicitly selected")
+    if not pending:
+        return
+    if not args.record:
+        if RETRY_FILE.exists():
+            deadline = datetime.datetime.fromisoformat(RETRY_FILE.read_text().strip())
+            if deadline > datetime.datetime.now(UTC):
+                log(f"Online refresh paused until {deadline.isoformat()}")
+                return
+        if not args.authorized:
+            log("Offline status only. See --help for manual entry or authorized refresh.")
+            return
+
+    for index, name in enumerate(pending[:args.limit]):
+        values = args.record
+        if not values:
+            if index:
+                time.sleep(DELAY)
+            slug = LOCATIONS[name][0]
+            try:
+                values = parse(http(URL.format(slug) + "?displayCurrency=EUR"))
+            except urllib.error.HTTPError as error:
+                if error.code == 429:
+                    deadline = retry_deadline((error.headers or {}).get("Retry-After"),
+                                              datetime.datetime.now(UTC))
+                    RETRY_FILE.write_text(deadline.isoformat() + "\n")
+                    log(f"HTTP 429. Online refresh paused until {deadline.isoformat()}")
+                    return
+                log(f"{name}: {error}. Keeping previous sample.")
+                continue
+            except (OSError, ValueError) as error:
+                log(f"{name}: {error}. Keeping previous sample.")
+                continue
+        if not values:
+            log(f"{name}: incomplete sample. Keeping previous values.")
             continue
-        if fetched >= limit:
-            log(f"      reached batch limit of {limit} — stopping (re-run to continue)")
-            break
-        if cur != "EUR" and cur not in rates:
-            log(f"[{i}/{total}] {name} ({cur}): no ECB FX → keep €{prev} (final)")
-            done.add(name)
-            continue
-
-        log(f"[{i}/{total}] {name} ({slug}, {cur}): fetching …")
-        fetched += 1
+        sample = dict(currency="EUR", expenses=values[0], rentCentre=values[1],
+                      rentOutside=values[2], source="manual" if args.record else "Numbeo")
         try:
-            page = http(URL.format(slug))
-        except urllib.error.HTTPError as e:
-            if e.code == 429:
-                ra = (e.headers.get("Retry-After") or "").strip()
-                log(f"      *** HTTP 429 RATE LIMITED (Retry-After={ra!r}). STOPPING. ***")
-                log("      Reconnect the VPN to a fresh IP and re-run — it resumes here.")
-                break  # do NOT keep requesting; protect the IP
-            log(f"      HTTP {e.code} (bad slug?) → keep €{prev} (final)")
-            done.add(name)
-            time.sleep(DELAY)
+            annual = annual_cost(sample)
+        except (ValueError, OverflowError) as error:
+            if args.record:
+                parser.error(str(error))
+            log(f"{name}: invalid sample. Keeping previous values.")
             continue
-        except Exception as e:  # noqa: BLE001
-            log(f"      {type(e).__name__}: {e} → keep €{prev} (final)")
-            done.add(name)
-            time.sleep(DELAY)
+        prev = result.get(name)
+        if not args.record and prev and not 0.5 <= annual / prev <= 2:
+            log(f"{name}: suspect €{annual}, retaining €{prev}")
             continue
-
-        parsed = parse(page)
-        if not parsed:
-            log(f"      could not parse single/rent ({len(page)} bytes) → keep €{prev} (final)")
-            done.add(name)
-        else:
-            single_eur, rent_local = parsed
-            rent_eur = rent_local if cur == "EUR" else rent_local / rates[cur]
-            annual = round((single_eur + rent_eur) * 12)
-            detail = (f"single €{single_eur:.0f} + rent {rent_local:.0f} {cur} "
-                      f"(€{rent_eur:.0f}) → €{annual}/yr (old €{prev})")
-            if prev and abs(annual - prev) / prev > 1.0:  # only reject >100% (likely a parse error)
-                log(f"      {detail}  SUSPECT (>100% change) → keep old")
-            else:
-                result[name] = annual
-                log(f"      {detail}  ✓")
-            done.add(name)
-        save(result, done)  # persist after every city so progress is never lost
-        time.sleep(DELAY)
-
-    save(result, done)
-    remaining = [n for n in LOCATIONS if n not in done]
-    log(f"\n=== finalised {len(done)}/{total}; remaining: "
-        f"{', '.join(remaining) if remaining else 'none — all done!'} ===")
+        result[name] = annual
+        dates[name] = today.isoformat()
+        components[name] = sample
+        save(result, dates, components)
+        log(f"{name}: €{annual}/yr")
 
 
 if __name__ == "__main__":

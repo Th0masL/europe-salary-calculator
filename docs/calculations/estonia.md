@@ -12,7 +12,7 @@
 | Calculation currency | EUR |
 | Model | Single employee; see assumptions below |
 | Employer-cost summary | Social tax 33% + employer unemployment 0.8% |
-| Calculation fingerprint | `a5e5b5bcedd8` |
+| Calculation fingerprint | `4363f874657b` |
 | Primary-source evidence | [15 source URLs in the dossier](../research/2026/estonia.md) |
 | Calculation-module links | [https://www.emta.ee/en/private-client/taxes-and-payment/declaration-income/tax-rates](https://www.emta.ee/en/private-client/taxes-and-payment/declaration-income/tax-rates)<br>[https://www.emta.ee/en/private-client/taxes-and-payment/tax-incentives/calculation-basic-exemption](https://www.emta.ee/en/private-client/taxes-and-payment/tax-incentives/calculation-basic-exemption) |
 
@@ -66,7 +66,7 @@ This is the exact function used to build the salary dataset. Shared progressive
 tax brackets use [`engine.progressive`](../../tools/calc/engine.py).
 
 ```python
-def compute(gross):
+def compute(gross, *, breakdown=False):
     """Return (employer_cost, net) for an annual gross salary, in EUR."""
     employer_cost = gross * (1 + SOCIAL_TAX + EMPLOYER_UNEMPLOYMENT)
 
@@ -77,7 +77,8 @@ def compute(gross):
     income_tax = taxable * INCOME_TAX
 
     net = gross - unemployment - pension - income_tax
-    return employer_cost, net
+    result = (employer_cost, net)
+    return result + (unemployment + pension,) if breakdown else result
 ```
 
 ## Verification checklist

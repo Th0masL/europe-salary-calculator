@@ -39,7 +39,7 @@ STATUTORY_PAYMENTS = 512.52      # taxable bonuses/allowances excluded from SSC 
 TAX_BRACKETS = [(12000, 0.0), (16000, 0.15), (60000, 0.25), (INF, 0.35)]
 
 
-def compute(gross):
+def compute(gross, *, breakdown=False):
     """Return (employer_cost, net) for an annual gross salary, in EUR."""
     annual_basic = max(0.0, gross - STATUTORY_PAYMENTS)
     weekly_basic = annual_basic / WEEKS
@@ -51,4 +51,5 @@ def compute(gross):
 
     net = gross - ssc - income_tax
     employer_cost = gross + ssc + maternity
-    return employer_cost, net
+    result = (employer_cost, net)
+    return result + (ssc,) if breakdown else result

@@ -39,7 +39,7 @@ def monthly_personal_deduction(monthly_gross):
     return 30000
 
 
-def compute(gross):
+def compute(gross, *, breakdown=False):
     """Return annual amounts in ALL for 12 equal monthly payments."""
     monthly_gross = gross / 12
     monthly_ss_base = min(max(monthly_gross, SS_FLOOR / 12), SS_CAP / 12)
@@ -55,4 +55,5 @@ def compute(gross):
 
     net = gross - employee - pit
     employer_cost = gross + ss_base * ER_SS + health_base * ER_HEALTH
-    return employer_cost, net
+    result = (employer_cost, net)
+    return result + (employee,) if breakdown else result

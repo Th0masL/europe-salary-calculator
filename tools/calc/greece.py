@@ -23,7 +23,7 @@ BRACKETS = [(10000, 0.09), (20000, 0.20), (30000, 0.26),
 ELPC = 20
 
 
-def compute(gross):
+def compute(gross, *, breakdown=False):
     """Return (employer_cost, net) for an annual gross salary, in EUR."""
     monthly_unit = gross / 14
     efka_base = (13 * min(monthly_unit, MONTHLY_EFKA_CAP)
@@ -36,4 +36,5 @@ def compute(gross):
 
     net = gross - ee_efka - income_tax
     employer_cost = gross + efka_base * ER_EFKA + ELPC
-    return employer_cost, net
+    result = (employer_cost, net)
+    return result + (ee_efka,) if breakdown else result

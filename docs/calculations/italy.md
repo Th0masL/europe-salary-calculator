@@ -12,7 +12,7 @@
 | Calculation currency | EUR |
 | Model | Single employee; see assumptions below |
 | Employer-cost summary | Small Italian industrial employer: capped FPLD 23.81% + uncapped INPS 5.503333% + INAIL 0.4% + TFR |
-| Calculation fingerprint | `f0368679c1b0` |
+| Calculation fingerprint | `1ab0e9ef0361` |
 | Primary-source evidence | [21 source URLs in the dossier](../research/2026/italy.md) |
 | Calculation-module links | Named in the model notes below; direct URLs have not yet been recorded. |
 
@@ -71,7 +71,7 @@ def _wedge_relief(income):
         return 0.0, 1_000 * (40_000 - income) / 8_000
     return 0.0, 0.0
 
-def compute(gross, city="Rome"):
+def compute(gross, city="Rome", *, breakdown=False):
     pension_base = min(gross, CAP)
     employee_ss = (.0919 * pension_base + gross * (.005 / 3)
                    + .01 * max(pension_base - EXTRA_START, 0))
@@ -94,7 +94,8 @@ def compute(gross, city="Rome"):
 
     employer_inps = .2381 * pension_base + .05503333 * gross
     tfr = gross / 13.5 - .005 * pension_base
-    return gross + employer_inps + .004 * gross + tfr, net
+    result = (gross + employer_inps + .004 * gross + tfr, net)
+    return result + (employee_ss,) if breakdown else result
 ```
 
 ## Verification checklist

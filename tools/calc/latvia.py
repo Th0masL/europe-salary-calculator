@@ -22,7 +22,7 @@ NON_TAXABLE_MINIMUM = 6600
 RISK_FEE = 4.32
 
 
-def compute(gross):
+def compute(gross, *, breakdown=False):
     """Return (employer_cost, net) for an annual gross salary, in EUR."""
     employee_cash = gross * EE_NSIC
     excess = max(0.0, gross - NSIC_CAP)
@@ -39,4 +39,5 @@ def compute(gross):
     net = gross - employee_cash - ordinary_pit - additional_tax + solidarity_pit_advance
     employer_refund = 0.0909 * excess
     employer_cost = gross + gross * ER_NSIC - employer_refund + RISK_FEE
-    return employer_cost, net
+    result = (employer_cost, net)
+    return result + (employee_cash,) if breakdown else result
