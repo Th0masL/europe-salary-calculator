@@ -12,7 +12,7 @@
 | Calculation currency | UAH |
 | Model | Single employee; see assumptions below |
 | Employer-cost summary | Unified social contribution (USC) 22% (capped at 20× min wage/month; 12 equal pays) |
-| Calculation fingerprint | `94615d8e0d69` |
+| Calculation fingerprint | `414cd854a5be` |
 | Primary-source evidence | [17 source URLs in the dossier](../research/2026/ukraine.md) |
 | Calculation-module links | Named in the model notes below; direct URLs have not yet been recorded. |
 
@@ -59,13 +59,14 @@ This is the exact function used to build the salary dataset. Shared progressive
 tax brackets use [`engine.progressive`](../../tools/calc/engine.py).
 
 ```python
-def compute(gross):
+def compute(gross, *, breakdown=False):
     """Return (employer_cost, net) in UAH for 12 equal monthly payments."""
     monthly_gross = gross / 12
     usc_base = 12 * min(monthly_gross, MONTHLY_USC_CAP)
     net = gross * (1 - PIT - MILITARY)
     employer_cost = gross + USC * usc_base
-    return employer_cost, net
+    result = (employer_cost, net)
+    return result + (0,) if breakdown else result
 ```
 
 ## Verification checklist

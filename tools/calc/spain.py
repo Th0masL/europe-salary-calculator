@@ -40,7 +40,7 @@ REGIONS = {"Madrid": (MADRID, 5956.65), "Barcelona": (CATALONIA, 5550),
            "Málaga": (ANDALUSIA, 5790)}
 
 
-def compute(gross, city="Madrid"):
+def compute(gross, city="Madrid", *, breakdown=False):
     base = min(max(gross, BASE_MIN), BASE_CAP)
     t1, t2, t3 = _solidarity_bases(gross)
     ee_solidarity = .0019 * t1 + .0021 * t2 + .0024 * t3
@@ -52,4 +52,5 @@ def compute(gross, city="Madrid"):
     regional = progressive(liquidable, bands) - progressive(min(liquidable, minimum), bands)
     irpf = max(0.0, max(0, state) + regional - _low_income_credit(gross))
     employer_solidarity = .0096 * t1 + .0104 * t2 + .0122 * t3
-    return gross + .3215 * base + employer_solidarity, gross - employee_ss - irpf
+    result = (gross + .3215 * base + employer_solidarity, gross - employee_ss - irpf)
+    return result + (employee_ss,) if breakdown else result

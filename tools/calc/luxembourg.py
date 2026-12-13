@@ -24,7 +24,7 @@ def _credits(gross):
     return cis + co2
 
 
-def compute(gross):
+def compute(gross, *, breakdown=False):
     capped = min(gross, CAP)
     deductible_ss = .1155 * capped
     abatement = .25 * gross if gross < FULL_TIME_MINIMUM else DEPENDENCY_ABATEMENT
@@ -34,4 +34,5 @@ def compute(gross):
     base_tax = math.floor(progressive(taxable, SCALE))
     fund = math.floor(.07 * base_tax) if taxable <= 150_000 else math.floor(.09 * base_tax - 931.80)
     net_tax = base_tax + fund - _credits(gross)
-    return gross + .1257 * capped, gross - deductible_ss - dependency - net_tax
+    result = (gross + .1257 * capped, gross - deductible_ss - dependency - net_tax)
+    return result + (deductible_ss + dependency,) if breakdown else result

@@ -12,7 +12,7 @@
 | Calculation jurisdiction | Colorado |
 | Calculation currency | USD; website output converted to EUR |
 | Build exchange rate | 1 EUR = 1.1340 USD |
-| Calculation fingerprint | `e240a08b2d66` |
+| Calculation fingerprint | `08b850c18f02` |
 | Official source links | 28; see the [shared US methodology](README.md) |
 
 ## Representative outputs

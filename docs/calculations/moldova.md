@@ -12,7 +12,7 @@
 | Calculation currency | MDL |
 | Model | Single employee; see assumptions below |
 | Employer-cost summary | Social security (CNAS) 24% |
-| Calculation fingerprint | `bbbb89bd11d9` |
+| Calculation fingerprint | `3ec0a3882a35` |
 | Primary-source evidence | [13 source URLs in the dossier](../research/2026/moldova.md) |
 | Calculation-module links | Named in the model notes below; direct URLs have not yet been recorded. |
 
@@ -59,7 +59,7 @@ This is the exact function used to build the salary dataset. Shared progressive
 tax brackets use [`engine.progressive`](../../tools/calc/engine.py).
 
 ```python
-def compute(gross):
+def compute(gross, *, breakdown=False):
     """Return (employer_cost, net) in MDL; build_formula converts to EUR."""
     health = gross * EE_HEALTH
     pre_exemption_taxable = gross - health
@@ -69,7 +69,8 @@ def compute(gross):
 
     net = gross - health - pit
     employer_cost = gross * (1 + ER_SSC)
-    return employer_cost, net
+    result = (employer_cost, net)
+    return result + (health,) if breakdown else result
 ```
 
 ## Verification checklist

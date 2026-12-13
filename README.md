@@ -42,8 +42,16 @@ Or serve it (also how to deploy to GitHub Pages):
 python3 -m http.server 8000   # then visit http://localhost:8000
 ```
 
-Views are shareable: the URL captures the mode and amount, e.g.
-`index.html?mode=cost&amount=100000`.
+Select **Compare with** to see a signed difference against any location, even
+one hidden by the current filters. With living costs shown you can compare
+the remaining income instead. For a fixed net target, the net difference is
+zero by definition. Select a location name for deductions, employer extras,
+the supported range if unavailable, and a link to the model.
+
+The URL preserves the annual EUR amount, display settings, manual exchange
+rate, filters (including the search expression), reference, comparison basis
+and sorting. Example: `?mode=gross&amount=100000&ref=Estonia&q=Paris%7CTallinn`.
+A live exchange rate may change between visits.
 
 “Display results monthly” changes the presentation only; the entered amount and
 shareable URL remain annual so switching the display cannot change the calculation.
@@ -59,7 +67,7 @@ increase together. The calculator:
    the target net and solve for the other two.
 
 Amounts outside the generated range are not extrapolated; the affected row shows
-`—`. The generated data covers €20,000–€600,000 gross in €5,000 increments.
+`—`. The generated data covers €20,000–€600,000 gross with a €5,000 base grid and additional samples near thresholds.
 
 ### Calculation methodology — computed from published rates
 
@@ -180,8 +188,8 @@ python3 tools/calc_us.py          # → data/us.json + .js
 # 2. Calculation data — per-country modules plus the US data from step 1
 python3 tools/build_formula.py    # → data/formula.json + .js  (fetches FX for non-euro)
 
-# 3. Optional: refresh cost-of-living from current Numbeo (slow; rate-limited)
-python3 tools/fetch_numbeo.py     # → data/cost_of_living.json + .js
+# 3. Check living-cost cache status offline
+python3 tools/fetch_numbeo.py
 
 # 4. Validate the generated data
 python3 tools/generate_calculation_docs.py
@@ -195,7 +203,43 @@ validation, and JavaScript syntax check on every push and pull request. These
 checks catch broken calculations and generated data, but they do not replace an
 annual review of each jurisdiction's source rates.
 
+### Maintenance and verification
+
+Follow the [annual review procedure](docs/annual-review.md) before switching tax years.
+Plan a quarterly refresh. Each location becomes due after 90 days. The default
+command checks status offline. Successful samples store monthly EUR expenses
+excluding rent, separate centre and outside rents, currency and source under
+`components` in `data/cost_of_living.json`. Retrieval dates live in `meta.updated`.
+Only annual totals and dates go to the browser. Older annual-only entries remain
+usable until replaced. No background job runs on visitors' devices.
+
+- Manual entry: `python3 tools/fetch_numbeo.py --city Tallinn --record 600 700 300`
+  (example only, monthly EUR expenses, central rent, outside rent). This replaces
+  the selected sample, including when fresh.
+- Recalculate from cached components: `python3 tools/fetch_numbeo.py --rebuild`.
+  This leaves dates and annual-only estimates unchanged.
+- Online collection requires [Numbeo's prior written permission](https://www.numbeo.com/common/terms_of_use.jsp).
+  Only if authorized, use `python3 tools/fetch_numbeo.py --authorized 5` for up
+  to five requests, oldest first. Omit the batch size for all due locations.
+  Use `--city Tallinn --force` to refresh a fresh sample explicitly.
+- HTTP 429 immediately pauses online refreshes and saves the UTC retry deadline
+  locally in the ignored `.numbeo-retry` file. The fallback is 24 hours if no
+  usable deadline is supplied. Force respects the pause. Failed or suspect
+  requests keep the previous data and dates.
+
+Browser tests require Chrome and Playwright Core (CI installs it separately).
+Run `npm install --no-save --ignore-scripts playwright-core@1.66.0` followed by
+`node tests/browser.cjs`. Exchange-rate requests are simulated.
+
 ### Data shape
+
+The metadata lists the base grid. Each location has its own points. The generator
+checks €100 steps and adds points where interpolated cost, net or contributions
+differ by over €35, provided the split preserves reverse lookup. Sharp drops
+in take-home pay can still be smoothed. This tolerance is not an error guarantee.
+Employee contributions are stored as `social`. Where inseparable from tax this
+is null. The remaining deduction includes taxes, levies and credits and can be
+negative for refundable credits.
 
 ```jsonc
 {
@@ -205,10 +249,10 @@ annual review of each jurisdiction's source rates.
   "year": 2026,
   "costNote": "Social security 20.38% (capped) + …",
   "points": [
-    { "gross": 20000, "cost": 25794, "net": 16283 },
-    { "gross": 25000, "cost": 32243, "net": 19619 },
-    // …one point every €5,000 gross…
-    { "gross": 600000, "cost": 670457, "net": 330160 }
+    { "gross": 20000, "cost": 26049, "net": 17984, "social": 3038 },
+    { "gross": 25000, "cost": 32534, "net": 21362, "social": 3798 },
+    // …extra samples where necessary…
+    { "gross": 600000, "cost": 672139, "net": 329578, "social": 17601 }
   ]
 }
 ```
@@ -224,9 +268,9 @@ directly from federal, state, and city rules rather than a flat effective rate:
   "year": 2026,
   "costOfLiving": 35197,
   "points": [
-    { "gross": 20000, "cost": 21781, "net": 17859 },
-    // …one point every €5,000 gross…
-    { "gross": 600000, "cost": 618579, "net": 398899 }
+    { "gross": 20000, "cost": 21781, "net": 17890, "social": 1530 },
+    // …extra samples where necessary…
+    { "gross": 600000, "cost": 619039, "net": 399491, "social": 22600 }
   ]
 }
 ```
@@ -236,7 +280,7 @@ directly from federal, state, and city rules rather than a flat effective rate:
 These figures are **estimates for comparison only**. They simplify personal
 circumstances, marital status, children, regional taxes, optional benefits,
 bonuses, and currency fluctuations, and the browser interpolates between generated
-€5,000 gross-salary points. **Do not use them as precise payroll or budgeting
+gross-salary points. **Do not use them as precise payroll or budgeting
 figures.**
 
 Country modules contain research notes and named sources, but most do not yet

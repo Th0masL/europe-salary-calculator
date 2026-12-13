@@ -23,7 +23,7 @@ ALLOWANCE_CAP = 360000     # lost when pre-exemption taxable income reaches this
 PIT = 0.12
 
 
-def compute(gross):
+def compute(gross, *, breakdown=False):
     """Return (employer_cost, net) in MDL; build_formula converts to EUR."""
     health = gross * EE_HEALTH
     pre_exemption_taxable = gross - health
@@ -33,4 +33,5 @@ def compute(gross):
 
     net = gross - health - pit
     employer_cost = gross * (1 + ER_SSC)
-    return employer_cost, net
+    result = (employer_cost, net)
+    return result + (health,) if breakdown else result

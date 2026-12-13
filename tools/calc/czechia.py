@@ -30,7 +30,7 @@ BASIC_CREDIT = 30840        # sleva na poplatníka
 PIT_BRACKETS = [(1762812, 0.15), (INF, 0.23)]
 
 
-def compute(gross):
+def compute(gross, *, breakdown=False):
     """Return the final annual cash and employer floor for 12 regular pays."""
     regular = math.floor(gross / 12)
     payments = [regular] * 11 + [gross - 11 * regular]
@@ -46,4 +46,5 @@ def compute(gross):
     pit = max(0.0, math.ceil(progressive(gross, PIT_BRACKETS)) - BASIC_CREDIT)
     net = gross - ee_social - ee_health - pit
     employer_cost = gross + er_social + gross * ER_HEALTH
-    return employer_cost, net
+    result = (employer_cost, net)
+    return result + (ee_social + ee_health,) if breakdown else result

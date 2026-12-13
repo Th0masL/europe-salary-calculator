@@ -26,10 +26,11 @@ INCOME_TAX = 0.15          # flat, charged on gross
 EMPLOYER_SZOCHO = 0.13
 
 
-def compute(gross):
+def compute(gross, *, breakdown=False):
     """Return (employer_cost, net) for an annual gross salary, in EUR."""
     employee = gross * EMPLOYEE_SS
     income_tax = gross * INCOME_TAX        # PIT base is gross, not gross − SS
     net = gross - employee - income_tax    # = gross * 0.665
     employer_cost = gross * (1 + EMPLOYER_SZOCHO)
-    return employer_cost, net
+    result = (employer_cost, net)
+    return result + (employee,) if breakdown else result

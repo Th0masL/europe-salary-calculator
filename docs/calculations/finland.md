@@ -12,7 +12,7 @@
 | Calculation currency | EUR |
 | Model | Single employee; see assumptions below |
 | Employer-cost summary | TyEL 17.1% + health 1.91% + unemployment 0.31% + average accident 0.51% + group life 0.06% |
-| Calculation fingerprint | `76c83ab4b475` |
+| Calculation fingerprint | `f14bafee0e0e` |
 | Primary-source evidence | [16 source URLs in the dossier](../research/2026/finland.md) |
 | Calculation-module links | Named in the model notes below; direct URLs have not yet been recorded. |
 
@@ -62,7 +62,7 @@ This is the exact function used to build the salary dataset. Shared progressive
 tax brackets use [`engine.progressive`](../../tools/calc/engine.py).
 
 ```python
-def compute(gross):
+def compute(gross, *, breakdown=False):
     """Return (employer_cost, net) for an annual gross salary, in EUR."""
     tyel = gross * EE_TYEL
     unemployment = gross * EE_UNEMPLOYMENT
@@ -92,7 +92,8 @@ def compute(gross):
 
     net = gross - tyel - unemployment - daily - state - municipal - health - yle
     employer_cost = gross * (1 + ER_RATE)
-    return employer_cost, net
+    result = (employer_cost, net)
+    return result + (tyel + unemployment + daily + health,) if breakdown else result
 ```
 
 ## Verification checklist

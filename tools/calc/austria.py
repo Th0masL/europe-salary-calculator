@@ -45,7 +45,7 @@ def employee_unemployment_rate(payment):
     return 0.0295
 
 
-def compute(gross):
+def compute(gross, *, breakdown=False):
     """Return (employer_cost, net) for an annual gross salary, in EUR."""
     monthly = gross / 14.0
     regular_annual = monthly * 12
@@ -69,4 +69,5 @@ def compute(gross):
     er_ss = (min(monthly, MONTHLY_CEIL) * 12 * ER_REGULAR
              + min(special_annual, SPECIAL_CEIL) * ER_SPECIAL)
     employer_cost = gross + er_ss + gross * ER_LEVIES + VIENNA_DGA
-    return employer_cost, net
+    result = (employer_cost, net)
+    return result + (reg_ss + spec_ss,) if breakdown else result

@@ -121,11 +121,30 @@
           <button type="button" id="useLatestFx">Use latest ECB rate</button>
           <span class="fx-status" id="fxStatus" aria-live="polite"></span>
         </div>
-        <input id="search" class="search" type="search" placeholder="Country or city…" aria-label="Filter results by country or city" autocomplete="off"
+        <input id="search" maxlength="160" class="search" type="search" placeholder="Country or city…" aria-label="Filter results by country or city" autocomplete="off"
                title="Search by name or regular expression, e.g. Barc|Paris|Chica. Enable Show additional cities to include non-capitals." />
       </div>
     </section>
 
+    <div class="comparison">
+      <label>Compare with <select id="reference"><option value="">No reference</option></select></label>
+      <label id="basisLabel" hidden>Compare by
+        <select id="basis">
+          <option value="net">Net take-home</option>
+          <option value="surplus">After living costs</option>
+        </select>
+      </label>
+      <div class="mobile-sort">
+        <label>Sort by <select id="sortField"></select></label>
+        <button id="sortDirection" type="button"></button>
+      </div>
+      <span id="freshness"></span>
+    </div>
+    <dialog id="breakdown" aria-labelledby="breakdownTitle">
+      <form method="dialog"><button>Close</button></form>
+      <h2 id="breakdownTitle"></h2>
+      <div id="breakdownContent"></div>
+    </dialog>
     <section class="range-notice" id="rangeNotice" aria-live="polite"></section>
 
     <section class="panel table-panel">
@@ -142,6 +161,7 @@
               <th class="num" id="costPerNetHeader" data-sort="costPerNet" title="Total the employer pays for every €1 the employee takes home">Cost per<br>€1 net</th>
               <th class="num living-col" data-sort="costOfLiving" title="Estimated housing and living costs for one person in the representative city">Cost of<br>living</th>
               <th class="num living-col" data-sort="surplus" title="Net pay minus estimated local cost of living for one person">After<br>living<br>costs</th>
+              <th class="num comparison-col" data-sort="difference" hidden>Difference</th>
             </tr>
           </thead>
           <tbody id="resultsBody"></tbody>
@@ -162,7 +182,8 @@
         <strong>Calculation methodology.</strong> Results are computed from published tax
         rates in the country modules under <code>tools/calc/</code>, with no EOR
         vendor calculator in the live calculation. The generated dataset samples
-        every €5,000 of gross salary from €20,000 through €600,000.
+        €20,000 through €600,000 gross at €5,000 intervals with extra points near thresholds.
+        Select a location name for its breakdown and sources.
         European rows use a representative 40-year-old single employee with no
         children or dependants; country pages name the fixed location and employer
         assumptions used where national rules alone are insufficient.

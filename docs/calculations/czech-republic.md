@@ -12,7 +12,7 @@
 | Calculation currency | CZK |
 | Model | Single employee; see assumptions below |
 | Employer-cost summary | Statutory floor: social 24.8% (capped) + health 9%; mandatory activity-rated accident premium excluded |
-| Calculation fingerprint | `1b310402e2a4` |
+| Calculation fingerprint | `646e49c5d49f` |
 | Primary-source evidence | [11 source URLs in the dossier](../research/2026/czech-republic.md) |
 | Calculation-module links | Named in the model notes below; direct URLs have not yet been recorded. |
 
@@ -62,7 +62,7 @@ This is the exact function used to build the salary dataset. Shared progressive
 tax brackets use [`engine.progressive`](../../tools/calc/engine.py).
 
 ```python
-def compute(gross):
+def compute(gross, *, breakdown=False):
     """Return the final annual cash and employer floor for 12 regular pays."""
     regular = math.floor(gross / 12)
     payments = [regular] * 11 + [gross - 11 * regular]
@@ -78,7 +78,8 @@ def compute(gross):
     pit = max(0.0, math.ceil(progressive(gross, PIT_BRACKETS)) - BASIC_CREDIT)
     net = gross - ee_social - ee_health - pit
     employer_cost = gross + er_social + gross * ER_HEALTH
-    return employer_cost, net
+    result = (employer_cost, net)
+    return result + (ee_social + ee_health,) if breakdown else result
 ```
 
 ## Verification checklist

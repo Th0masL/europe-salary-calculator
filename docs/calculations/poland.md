@@ -12,7 +12,7 @@
 | Calculation currency | PLN |
 | Model | Single employee; see assumptions below |
 | Employer-cost summary | Pension+disability 16.26% (capped) + accident 1.67% + Labour Fund 2.45% + FGS 0.1% |
-| Calculation fingerprint | `afb3da312862` |
+| Calculation fingerprint | `5df74c16ddfe` |
 | Primary-source evidence | [18 source URLs in the dossier](../research/2026/poland.md) |
 | Calculation-module links | Named in the model notes below; direct URLs have not yet been recorded. |
 
@@ -78,7 +78,7 @@ This is the exact function used to build the salary dataset. Shared progressive
 tax brackets use [`engine.progressive`](../../tools/calc/engine.py).
 
 ```python
-def compute(gross):
+def compute(gross, *, breakdown=False):
     """Return (employer_cost, net) in PLN; build_formula converts to EUR."""
     capped = min(gross, ZUS_CAP)
     zus_social = capped * EE_PENS_DIS + gross * EE_SICKNESS
@@ -97,7 +97,8 @@ def compute(gross):
 
     net = gross - zus_social - health - pit - solidarity
     employer_cost = gross + capped * ER_PENS_DIS + gross * ER_OTHER
-    return employer_cost, net
+    result = (employer_cost, net)
+    return result + (zus_social + health,) if breakdown else result
 ```
 
 ## Verification checklist

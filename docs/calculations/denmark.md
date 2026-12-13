@@ -12,7 +12,7 @@
 | Calculation currency | DKK |
 | Model | Single employee; see assumptions below |
 | Employer-cost summary | Employer ATP DKK2,376 + selected AUB/AES/maternity funds DKK5,806; accident insurance excluded |
-| Calculation fingerprint | `356a9c987617` |
+| Calculation fingerprint | `e49592ff45b7` |
 | Primary-source evidence | [28 source URLs in the dossier](../research/2026/denmark.md) |
 | Calculation-module links | Named in the model notes below; direct URLs have not yet been recorded. |
 
@@ -80,7 +80,7 @@ This is the exact function used to build the salary dataset. Shared progressive
 tax brackets use [`engine.progressive`](../../tools/calc/engine.py).
 
 ```python
-def compute(gross):
+def compute(gross, *, breakdown=False):
     """Return (employer_cost, net) in DKK; build_formula converts to EUR."""
     am_base = gross - ATP_EE
     am_bidrag = AM_RATE * am_base
@@ -99,7 +99,8 @@ def compute(gross):
 
     net = gross - ATP_EE - am_bidrag - tax
     employer_cost = gross + ATP_ER + EMPLOYER_FUNDS
-    return employer_cost, net
+    result = (employer_cost, net)
+    return result + (ATP_EE,) if breakdown else result
 ```
 
 ## Verification checklist

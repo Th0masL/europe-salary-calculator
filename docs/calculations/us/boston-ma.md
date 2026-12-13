@@ -12,7 +12,7 @@
 | Calculation jurisdiction | Massachusetts |
 | Calculation currency | USD; website output converted to EUR |
 | Build exchange rate | 1 EUR = 1.1340 USD |
-| Calculation fingerprint | `28f814f1c72b` |
+| Calculation fingerprint | `2c09dd9675c9` |
 | Official source links | 28; see the [shared US methodology](README.md) |
 
 ## Representative outputs

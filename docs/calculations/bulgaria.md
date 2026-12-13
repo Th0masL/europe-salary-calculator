@@ -12,7 +12,7 @@
 | Calculation currency | EUR |
 | Model | Single employee; see assumptions below |
 | Employer-cost summary | Social security 13.72% + health 4.8% + office accident 0.5%, with split 2026 monthly caps |
-| Calculation fingerprint | `df01c8b9ed32` |
+| Calculation fingerprint | `86a6f032a773` |
 | Primary-source evidence | [12 source URLs in the dossier](../research/2026/bulgaria.md) |
 | Calculation-module links | Named in the model notes below; direct URLs have not yet been recorded. |
 
@@ -67,7 +67,7 @@ This is the exact function used to build the salary dataset. Shared progressive
 tax brackets use [`engine.progressive`](../../tools/calc/engine.py).
 
 ```python
-def compute(gross):
+def compute(gross, *, breakdown=False):
     """Return (employer_cost, net) in EUR, assuming 12 equal monthly pays."""
     monthly_gross = gross / 12
     base = (7 * min(monthly_gross, MONTHLY_CAP_JAN_JUL)
@@ -78,7 +78,8 @@ def compute(gross):
 
     net = gross - employee_contrib - income_tax
     employer_cost = gross + base * EMPLOYER_RATE
-    return employer_cost, net
+    result = (employer_cost, net)
+    return result + (employee_contrib,) if breakdown else result
 ```
 
 ## Verification checklist

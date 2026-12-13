@@ -12,7 +12,7 @@
 | Calculation currency | EUR |
 | Model | Single employee; see assumptions below |
 | Employer-cost summary | Capped 12.57%: pension/health plus class-1 mutuality, accident factor 1.00, and STM occupational health |
-| Calculation fingerprint | `9466f3f06ac8` |
+| Calculation fingerprint | `93918faeb008` |
 | Primary-source evidence | [17 source URLs in the dossier](../research/2026/luxembourg.md) |
 | Calculation-module links | Named in the model notes below; direct URLs have not yet been recorded. |
 
@@ -60,7 +60,7 @@ def _credits(gross):
     co2 = 216.0 if gross <= 40_000 else 216 - .0054 * (gross - 40_000)
     return cis + co2
 
-def compute(gross):
+def compute(gross, *, breakdown=False):
     capped = min(gross, CAP)
     deductible_ss = .1155 * capped
     abatement = .25 * gross if gross < FULL_TIME_MINIMUM else DEPENDENCY_ABATEMENT
@@ -70,7 +70,8 @@ def compute(gross):
     base_tax = math.floor(progressive(taxable, SCALE))
     fund = math.floor(.07 * base_tax) if taxable <= 150_000 else math.floor(.09 * base_tax - 931.80)
     net_tax = base_tax + fund - _credits(gross)
-    return gross + .1257 * capped, gross - deductible_ss - dependency - net_tax
+    result = (gross + .1257 * capped, gross - deductible_ss - dependency - net_tax)
+    return result + (deductible_ss + dependency,) if breakdown else result
 ```
 
 ## Verification checklist

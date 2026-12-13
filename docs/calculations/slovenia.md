@@ -12,7 +12,7 @@
 | Calculation currency | EUR |
 | Model | Single employee; see assumptions below |
 | Employer-cost summary | Social security 16.10% + long-term care 1.0% + minimum vacation/winter regresses €2,222.82 |
-| Calculation fingerprint | `11c281cb53c1` |
+| Calculation fingerprint | `0bbfa32e6ad5` |
 | Primary-source evidence | [19 source URLs in the dossier](../research/2026/slovenia.md) |
 | Calculation-module links | Named in the model notes below; direct URLs have not yet been recorded. |
 
@@ -62,7 +62,7 @@ This is the exact function used to build the salary dataset. Shared progressive
 tax brackets use [`engine.progressive`](../../tools/calc/engine.py).
 
 ```python
-def compute(gross):
+def compute(gross, *, breakdown=False):
     """Return (employer_cost, net) for an annual gross salary, in EUR."""
     ss = gross * EE_SS
     ltc = gross * EE_LTC
@@ -71,7 +71,8 @@ def compute(gross):
 
     net = gross - ss - ltc - OZP - pit
     employer_cost = gross * (1 + ER_SS) + MANDATORY_REGRESSES
-    return employer_cost, net
+    result = (employer_cost, net)
+    return result + (ss + ltc + OZP,) if breakdown else result
 ```
 
 ## Verification checklist

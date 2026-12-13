@@ -46,7 +46,7 @@ ER_PENS_DIS = 0.0976 + 0.065        # capped at ZUS_CAP
 ER_OTHER = 0.0167 + 0.0245 + 0.001  # accident + Labour Fund + FGŚP, uncapped
 
 
-def compute(gross):
+def compute(gross, *, breakdown=False):
     """Return (employer_cost, net) in PLN; build_formula converts to EUR."""
     capped = min(gross, ZUS_CAP)
     zus_social = capped * EE_PENS_DIS + gross * EE_SICKNESS
@@ -65,4 +65,5 @@ def compute(gross):
 
     net = gross - zus_social - health - pit - solidarity
     employer_cost = gross + capped * ER_PENS_DIS + gross * ER_OTHER
-    return employer_cost, net
+    result = (employer_cost, net)
+    return result + (zus_social + health,) if breakdown else result

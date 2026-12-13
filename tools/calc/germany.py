@@ -63,7 +63,7 @@ def _soli(income_tax):
     return math.floor(amount * 100) / 100
 
 
-def compute(gross):
+def compute(gross, *, breakdown=False):
     """Return (employer_cost, net) for an annual gross salary, in EUR."""
     pu_base = min(gross, PENSION_CAP)
     hc_base = min(gross, HEALTH_CAP)
@@ -78,4 +78,5 @@ def compute(gross):
     employer_cost = (gross + pu_base * EMPLOYER_PENS_UNEMP
                      + hc_base * EMPLOYER_HEALTH_CARE
                      + pu_base * EMPLOYER_INSOLVENCY)
-    return employer_cost, net
+    result = (employer_cost, net)
+    return result + (employee,) if breakdown else result

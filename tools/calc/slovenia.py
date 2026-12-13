@@ -28,7 +28,7 @@ GENERAL_RELIEF = 5551.93
 BRACKETS = [(9721.43, 0.16), (28592.44, 0.26), (57184.88, 0.33), (82346.23, 0.39), (INF, 0.50)]
 
 
-def compute(gross):
+def compute(gross, *, breakdown=False):
     """Return (employer_cost, net) for an annual gross salary, in EUR."""
     ss = gross * EE_SS
     ltc = gross * EE_LTC
@@ -37,4 +37,5 @@ def compute(gross):
 
     net = gross - ss - ltc - OZP - pit
     employer_cost = gross * (1 + ER_SS) + MANDATORY_REGRESSES
-    return employer_cost, net
+    result = (employer_cost, net)
+    return result + (ss + ltc + OZP,) if breakdown else result

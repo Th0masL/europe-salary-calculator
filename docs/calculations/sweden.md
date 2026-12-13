@@ -12,7 +12,7 @@
 | Calculation currency | SEK |
 | Model | Single employee; see assumptions below |
 | Employer-cost summary | Statutory employer contributions 31.42%; occupational pension/insurance excluded |
-| Calculation fingerprint | `1181aaf01d5a` |
+| Calculation fingerprint | `ea95c1fbf83b` |
 | Primary-source evidence | [14 source URLs in the dossier](../research/2026/sweden.md) |
 | Calculation-module links | Named in the model notes below; direct URLs have not yet been recorded. |
 
@@ -87,7 +87,7 @@ def employment_credit(work_income, allowance):
         amount = 3.027 * PBB - allowance
     return int(max(0.0, amount * MUNICIPAL))
 
-def compute(gross):
+def compute(gross, *, breakdown=False):
     """Return (employer_cost, net) in SEK; build_formula converts to EUR."""
     fixed_income = int(gross // 100) * 100
     allowance = basic_allowance(fixed_income)
@@ -103,7 +103,8 @@ def compute(gross):
 
     net = gross - income_tax
     employer_cost = gross * (1 + ER_RATE)
-    return employer_cost, net
+    result = (employer_cost, net)
+    return result + (0,) if breakdown else result
 ```
 
 ## Verification checklist

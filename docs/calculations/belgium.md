@@ -12,7 +12,7 @@
 | Calculation currency | EUR |
 | Model | Single employee; see assumptions below |
 | Employer-cost summary | 25% ordinary ONSS on 12-month salary, after structural reduction and 2026 high-salary cap |
-| Calculation fingerprint | `578109d70189` |
+| Calculation fingerprint | `18b8589ed6c8` |
 | Primary-source evidence | [22 source URLs in the dossier](../research/2026/belgium.md) |
 | Calculation-module links | Named in the model notes below; direct URLs have not yet been recorded. |
 
@@ -84,7 +84,7 @@ def _employer_ss(salary):
     reduction = .14 * max(11_687.74 - quarter, 0) + .16 * max(9_738.14 - quarter, 0)
     return max(0.0, .25 * base - 4 * reduction)
 
-def compute(gross):
+def compute(gross, *, breakdown=False):
     salary = gross / 12.92
     ordinary = max(0.0, EE_SS * 12 * salary - _work_bonus(salary))
     employee_ss = ordinary + EE_SS * .85 * salary
@@ -92,7 +92,8 @@ def compute(gross):
     taxable = max(0.0, before_expenses - min(.30 * before_expenses, EXPENSE_CAP))
     federal = max(0.0, progressive(taxable, BRACKETS) - TAX_CREDIT)
     net = gross - employee_ss - federal - COMMUNAL * federal - _csss(salary)
-    return gross + _employer_ss(salary), net
+    result = (gross + _employer_ss(salary), net)
+    return result + (employee_ss + _csss(salary),) if breakdown else result
 ```
 
 ## Verification checklist

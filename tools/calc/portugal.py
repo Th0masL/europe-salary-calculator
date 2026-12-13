@@ -45,7 +45,7 @@ TAX_BRACKETS = [
 ]
 
 
-def compute(gross):
+def compute(gross, *, breakdown=False):
     """Return (employer_cost, net) for an annual gross salary, in EUR."""
     ss = gross * EMPLOYEE_SS
     taxable = max(0.0, gross - max(SPECIFIC_DEDUCTION, ss))
@@ -55,4 +55,5 @@ def compute(gross):
 
     net = gross - ss - .95 * irs - solidarity
     employer_cost = gross * (1 + EMPLOYER_SS + EMPLOYER_WORK_ACCIDENT)
-    return employer_cost, net
+    result = (employer_cost, net)
+    return result + (ss,) if breakdown else result

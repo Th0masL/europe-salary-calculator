@@ -12,7 +12,7 @@
 | Calculation currency | EUR |
 | Model | Single employee; see assumptions below |
 | Employer-cost summary | Social insurance 24.4% (capped €201,168) + health 11% + accident 0.8% |
-| Calculation fingerprint | `aa93449f3d84` |
+| Calculation fingerprint | `70dbfbf1602e` |
 | Primary-source evidence | [13 source URLs in the dossier](../research/2026/slovakia.md) |
 | Calculation-module links | Named in the model notes below; direct URLs have not yet been recorded. |
 
@@ -70,7 +70,7 @@ tax brackets use [`engine.progressive`](../../tools/calc/engine.py).
 def floor_cent(amount):
     return math.floor((amount + 1e-9) * 100) / 100
 
-def compute(gross):
+def compute(gross, *, breakdown=False):
     """Return annual reconciled amounts for 12 equal monthly pays, in EUR."""
     monthly_gross = gross / 12
     monthly_social_base = min(monthly_gross, SOCIAL_CAP / 12)
@@ -91,7 +91,8 @@ def compute(gross):
     employer_health = 12 * floor_cent(monthly_gross * ER_HEALTH)
     employer_accident = 12 * floor_cent(monthly_gross * ER_ACCIDENT)
     employer_cost = gross + employer_social + employer_health + employer_accident
-    return employer_cost, net
+    result = (employer_cost, net)
+    return result + (social + health,) if breakdown else result
 ```
 
 ## Verification checklist

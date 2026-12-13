@@ -54,10 +54,11 @@ def _employee_nic(gross):
                for pay in _monthly_payments(gross))
 
 
-def compute(gross, city="London"):
+def compute(gross, city="London", *, breakdown=False):
     """Return (employer_cost, net) in GBP; build_formula converts to EUR."""
     net = gross - _income_tax(gross, city) - _employee_nic(gross)
     employer_nic = sum(round(0.15 * max(0.0, pay - 417), 2)
                        for pay in _monthly_payments(gross))
     employer_cost = gross + employer_nic
-    return employer_cost, net
+    result = (employer_cost, net)
+    return result + (_employee_nic(gross),) if breakdown else result

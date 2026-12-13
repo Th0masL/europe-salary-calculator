@@ -12,7 +12,7 @@
 | Calculation currency | EUR |
 | Model | Single employee; see assumptions below |
 | Employer-cost summary | 52-Friday scenario: split-year Class A employer PRSI + 1.5% MyFutureFund through the €80k breach payroll |
-| Calculation fingerprint | `e6412fda1422` |
+| Calculation fingerprint | `4782c3419f16` |
 | Primary-source evidence | [18 source URLs in the dossier](../research/2026/ireland.md) |
 | Calculation-module links | Named in the model notes below; direct URLs have not yet been recorded. |
 
@@ -67,7 +67,7 @@ This is the exact function used to build the salary dataset. Shared progressive
 tax brackets use [`engine.progressive`](../../tools/calc/engine.py).
 
 ```python
-def compute(gross):
+def compute(gross, *, breakdown=False):
     """Return (employer_cost, net) for an annual gross salary, in EUR."""
     weekly = gross / 52
     if weekly <= 352:
@@ -88,7 +88,8 @@ def compute(gross):
 
     net = gross - prsi - usc - income_tax - mff
     employer_cost = gross + employer_prsi + mff
-    return employer_cost, net
+    result = (employer_cost, net)
+    return result + (prsi + mff,) if breakdown else result
 ```
 
 ## Verification checklist

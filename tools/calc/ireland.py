@@ -38,7 +38,7 @@ TAX_BANDS = [(44000, 0.20), (INF, 0.40)]
 TAX_CREDITS = 2000 + 2000        # personal + employee (PAYE)
 
 
-def compute(gross):
+def compute(gross, *, breakdown=False):
     """Return (employer_cost, net) for an annual gross salary, in EUR."""
     weekly = gross / 52
     if weekly <= 352:
@@ -59,4 +59,5 @@ def compute(gross):
 
     net = gross - prsi - usc - income_tax - mff
     employer_cost = gross + employer_prsi + mff
-    return employer_cost, net
+    result = (employer_cost, net)
+    return result + (prsi + mff,) if breakdown else result

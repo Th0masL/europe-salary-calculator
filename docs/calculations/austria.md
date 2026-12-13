@@ -12,7 +12,7 @@
 | Calculation currency | EUR |
 | Model | Single employee; see assumptions below |
 | Employer-cost summary | Social security 20.38% (capped) + DB 3.7% + Kommunalsteuer 3.0% + DZ 0.36% + MVK 1.53% |
-| Calculation fingerprint | `a6ea1aa82308` |
+| Calculation fingerprint | `7d162bd806de` |
 | Primary-source evidence | [16 source URLs in the dossier](../research/2026/austria.md) |
 | Calculation-module links | Named in the model notes below; direct URLs have not yet been recorded. |
 
@@ -77,7 +77,7 @@ def employee_unemployment_rate(payment):
         return 0.02
     return 0.0295
 
-def compute(gross):
+def compute(gross, *, breakdown=False):
     """Return (employer_cost, net) for an annual gross salary, in EUR."""
     monthly = gross / 14.0
     regular_annual = monthly * 12
@@ -101,7 +101,8 @@ def compute(gross):
     er_ss = (min(monthly, MONTHLY_CEIL) * 12 * ER_REGULAR
              + min(special_annual, SPECIAL_CEIL) * ER_SPECIAL)
     employer_cost = gross + er_ss + gross * ER_LEVIES + VIENNA_DGA
-    return employer_cost, net
+    result = (employer_cost, net)
+    return result + (reg_ss + spec_ss,) if breakdown else result
 ```
 
 ## Verification checklist

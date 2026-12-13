@@ -38,7 +38,7 @@ TAX_BANDS_MONTHLY = [(700, 0.0), (1000, 0.09), (INF, 0.15)]
 SURTAX = 0.15                  # Podgorica municipal surtax, charged on the income tax
 
 
-def compute(gross):
+def compute(gross, *, breakdown=False):
     """Return (employer_cost, net) for an annual gross salary, in EUR."""
     pension = gross * PENSION_RATE
     unemployment = gross * UNEMPLOYMENT
@@ -48,4 +48,5 @@ def compute(gross):
     net = gross - pension - unemployment - income_tax
     employer_cost = (gross + gross * (UNEMPLOYMENT + LABOUR_FUND + CHAMBER)
                      + income_tax * SURTAX)
-    return employer_cost, net
+    result = (employer_cost, net)
+    return result + (pension + unemployment,) if breakdown else result

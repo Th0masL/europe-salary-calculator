@@ -26,6 +26,7 @@ import json
 import sys
 import urllib.request
 from pathlib import Path
+from sampling import sample
 
 ROOT = Path(__file__).resolve().parent.parent
 FX_URL = "https://api.frankfurter.app/latest?from=EUR&to=USD"
@@ -247,7 +248,7 @@ def employer_payroll(gross, cfg):
     return ss + medicare + FUTA + suta + configured_levies(gross, cfg, "employer")
 
 
-def compute(gross_usd, cfg):
+def compute(gross_usd, cfg, *, breakdown=False):
     """Return (employer_cost_usd, net_usd) for a single filer."""
     fed = progressive(max(0.0, gross_usd - FED_STD_DEDUCTION), FED_BRACKETS)
     state = state_income_tax(gross_usd, cfg)
@@ -260,7 +261,8 @@ def compute(gross_usd, cfg):
     emp_fica = employee_fica(gross_usd)
     net = gross_usd - fed - state - local - employee_levies - emp_fica - head_ee
     cost = gross_usd + employer_payroll(gross_usd, cfg) + head_er
-    return round(cost), round(net)
+    result = (round(cost), round(net))
+    return result + (round(emp_fica + employee_levies),) if breakdown else result
 
 
 def get_fx():
@@ -287,17 +289,12 @@ def main():
     out = []
     for label, state, col in CITIES:
         cfg = STATES[state]
-        points = []
+        points = sample(SALARY_POINTS, lambda g: compute(g, cfg, breakdown=True), fx)
         native_points = []
-        for gross_eur in SALARY_POINTS:
-            gross_usd = gross_eur * fx
-            cost_usd, net_usd = compute(gross_usd, cfg)
-            points.append({"gross": gross_eur,
-                           "cost": round(cost_usd / fx),
-                           "net": round(net_usd / fx)})
-            native_points.append({"gross": round(gross_usd, 2),
-                                  "cost": cost_usd,
-                                  "net": net_usd})
+        for point in points:
+            gross_usd = point["gross"] * fx
+            cost, net, social = compute(gross_usd, cfg, breakdown=True)
+            native_points.append(dict(gross=round(gross_usd, 2), cost=cost, net=net, social=social))
         out.append({"name": label, "us": True, "flag": "\U0001F1FA\U0001F1F8", "currency": "USD",
                     "costOfLiving": col, "costNote": employer_cost_note(cfg),
                     "points": points, "nativeCurrency": "USD",
@@ -316,7 +313,7 @@ def main():
             "independentReview": INDEPENDENT_REVIEW,
             "fetched": datetime.date.today().isoformat(),
             "fxEurUsd": round(fx, 4),
-            "provides": ["gross", "cost", "net"],
+            "provides": ["gross", "cost", "net", "social"],
             "salaryPoints": SALARY_POINTS,
             "note": ("Single filer, standard deduction, no credits. Employer cost = "
                      "mandatory payroll taxes only (employer FICA + FUTA + SUTA, applicable "

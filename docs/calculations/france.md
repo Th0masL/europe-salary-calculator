@@ -12,7 +12,7 @@
 | Calculation currency | EUR |
 | Model | Single employee; see assumptions below |
 | Employer-cost summary | Deterministic statutory subtotal after 2026 RGDU; excludes AT-MP, mobility, health premium and sector/company charges |
-| Calculation fingerprint | `cb58c10c1c5f` |
+| Calculation fingerprint | `469b7fc5705a` |
 | Primary-source evidence | [24 source URLs in the dossier](../research/2026/france.md) |
 | Calculation-module links | Named in the model notes below; direct URLs have not yet been recorded. |
 
@@ -123,7 +123,7 @@ def _cehr(rfr):
     Base = revenu fiscal de référence ≈ the taxable income for a pure-salary earner."""
     return 0.03 * max(0.0, min(rfr, 500000) - 250000) + 0.04 * max(0.0, rfr - 500000)
 
-def compute(gross):
+def compute(gross, *, breakdown=False):
     """Return (employer_cost, net) for an annual gross salary, in EUR."""
     contributions, non_deductible = _employee(gross)
     deductible = contributions - non_deductible
@@ -136,7 +136,8 @@ def compute(gross):
 
     net = gross - contributions - income_tax - _cehr(taxable)
     employer_cost = gross + _employer(gross)
-    return employer_cost, net
+    result = (employer_cost, net)
+    return result + (contributions,) if breakdown else result
 ```
 
 ## Verification checklist

@@ -12,7 +12,7 @@
 | Calculation currency | EUR |
 | Model | Single employee; see assumptions below |
 | Employer-cost summary | Health insurance 16.5% |
-| Calculation fingerprint | `1fe3ca4c9f37` |
+| Calculation fingerprint | `4c364aec9fbc` |
 | Primary-source evidence | [16 source URLs in the dossier](../research/2026/croatia.md) |
 | Calculation-module links | Named in the model notes below; direct URLs have not yet been recorded. |
 
@@ -73,7 +73,7 @@ This is the exact function used to build the salary dataset. Shared progressive
 tax brackets use [`engine.progressive`](../../tools/calc/engine.py).
 
 ```python
-def compute(gross, city="Zagreb"):
+def compute(gross, city="Zagreb", *, breakdown=False):
     """Return (employer_cost, net) for an annual gross salary, in EUR."""
     employer_cost = gross * (1 + EMPLOYER_HEALTH)
 
@@ -82,7 +82,8 @@ def compute(gross, city="Zagreb"):
     income_tax = progressive(taxable, {"Split": SPLIT, "Zagreb": TAX_BRACKETS}[city])
 
     net = gross - pension - income_tax
-    return employer_cost, net
+    result = (employer_cost, net)
+    return result + (pension,) if breakdown else result
 ```
 
 ## Verification checklist

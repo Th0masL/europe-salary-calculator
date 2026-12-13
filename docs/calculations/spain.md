@@ -12,7 +12,7 @@
 | Calculation currency | EUR |
 | Model | Single employee; see assumptions below |
 | Employer-cost summary | Spanish office employee: 32.15% on capped base plus 2026 tiered solidarity contribution above it |
-| Calculation fingerprint | `fda93b71e59c` |
+| Calculation fingerprint | `951c64723a28` |
 | Primary-source evidence | [8 source URLs in the dossier](../research/2026/spain.md) |
 | Calculation-module links | Named in the model notes below; direct URLs have not yet been recorded. |
 
@@ -73,7 +73,7 @@ def _low_income_credit(gross):
         return 590.89 - .20 * (gross - 17_094)
     return 0.0
 
-def compute(gross, city="Madrid"):
+def compute(gross, city="Madrid", *, breakdown=False):
     base = min(max(gross, BASE_MIN), BASE_CAP)
     t1, t2, t3 = _solidarity_bases(gross)
     ee_solidarity = .0019 * t1 + .0021 * t2 + .0024 * t3
@@ -85,7 +85,8 @@ def compute(gross, city="Madrid"):
     regional = progressive(liquidable, bands) - progressive(min(liquidable, minimum), bands)
     irpf = max(0.0, max(0, state) + regional - _low_income_credit(gross))
     employer_solidarity = .0096 * t1 + .0104 * t2 + .0122 * t3
-    return gross + .3215 * base + employer_solidarity, gross - employee_ss - irpf
+    result = (gross + .3215 * base + employer_solidarity, gross - employee_ss - irpf)
+    return result + (employee_ss,) if breakdown else result
 ```
 
 ## Verification checklist

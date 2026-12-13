@@ -30,7 +30,7 @@ MIN_BASE = 51297 * 12
 MAX_BASE = 732820 * 12
 
 
-def compute(gross):
+def compute(gross, *, breakdown=False):
     """Return (employer_cost, net) in RSD; build_formula converts to EUR."""
     base = min(max(gross, MIN_BASE), MAX_BASE)
     employee = EE_RATE * base
@@ -38,4 +38,5 @@ def compute(gross):
 
     net = gross - employee - pit
     employer_cost = gross + ER_RATE * base
-    return employer_cost, net
+    result = (employer_cost, net)
+    return result + (employee,) if breakdown else result

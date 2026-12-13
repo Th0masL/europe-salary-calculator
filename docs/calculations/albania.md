@@ -12,7 +12,7 @@
 | Calculation currency | ALL |
 | Model | Single employee; see assumptions below |
 | Employer-cost summary | Social security 15.0% (capped at ALL 186,416/mo) + health 1.7% |
-| Calculation fingerprint | `597b756152c9` |
+| Calculation fingerprint | `32e6866f487f` |
 | Primary-source evidence | [10 source URLs in the dossier](../research/2026/albania.md) |
 | Calculation-module links | Named in the model notes below; direct URLs have not yet been recorded. |
 
@@ -72,7 +72,7 @@ def monthly_personal_deduction(monthly_gross):
         return 35000
     return 30000
 
-def compute(gross):
+def compute(gross, *, breakdown=False):
     """Return annual amounts in ALL for 12 equal monthly payments."""
     monthly_gross = gross / 12
     monthly_ss_base = min(max(monthly_gross, SS_FLOOR / 12), SS_CAP / 12)
@@ -88,7 +88,8 @@ def compute(gross):
 
     net = gross - employee - pit
     employer_cost = gross + ss_base * ER_SS + health_base * ER_HEALTH
-    return employer_cost, net
+    result = (employer_cost, net)
+    return result + (employee,) if breakdown else result
 ```
 
 ## Verification checklist

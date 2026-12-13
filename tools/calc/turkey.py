@@ -34,7 +34,7 @@ PIT = [(190000, 0.15), (400000, 0.20), (1500000, 0.27),
        (5300000, 0.35), (INF, 0.40)]
 
 
-def compute(gross):
+def compute(gross, *, breakdown=False):
     """Return (employer_cost, net) in TRY; build_formula converts to EUR."""
     base = min(max(gross, SGK_MIN), SGK_MAX)
     ee_contrib = base * (EE_SGK + EE_UNEMP)
@@ -47,4 +47,5 @@ def compute(gross):
 
     net = gross - ee_contrib - income_tax - stamp
     employer_cost = gross + base * (ER_SGK + ER_UNEMP)
-    return employer_cost, net
+    result = (employer_cost, net)
+    return result + (ee_contrib,) if breakdown else result
