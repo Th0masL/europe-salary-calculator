@@ -8,6 +8,11 @@ The default view compares 37 capitals. Select **Show additional cities**
 and the other ten US cities. See the [December review](docs/research/2026/december-review.md)
 for local tax assumptions, sources and outstanding checks.
 
+**Country or city** accepts case-insensitive JavaScript regular expressions.
+With **Show additional cities** enabled, `Barc|Paris|Chica` matches Barcelona,
+Paris and Chicago. Use `^Paris$` for an exact match or `Malaga` for Málaga.
+The EU and euro filters still apply.
+
 👉 **Live:** https://th0masl.github.io/europe-salary-calculator/
 
 It answers questions like:

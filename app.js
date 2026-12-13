@@ -249,14 +249,13 @@
   // ---- computation for the whole table ------------------------------------
 
   function normalizeSearch(value) {
-    return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+    return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
   }
 
-  function compute() {
+  function compute(query) {
     var byName = {};
     DATA.countries.forEach(function (c) { byName[c.name] = c; });
 
-    var query = normalizeSearch(state.search);
     var rows = MASTER
       .filter(function (name) { return state.showCities || META[name].capital; })
       .filter(function (name) {
@@ -269,7 +268,10 @@
       })
       .filter(function (name) {
         var c = META[name];
-        return !query || normalizeSearch(c.country + " " + c.city).includes(query);
+        if (!query) return true;
+        var country = normalizeSearch(c.country);
+        var city = normalizeSearch(c.city);
+        return query.test(country) || query.test(city) || query.test(country + " " + city);
       })
       .map(function (name) {
         var c = byName[name] || {};
@@ -314,12 +316,24 @@
   // ---- rendering ----------------------------------------------------------
 
   function render() {
-    var rows = compute();
+    var pattern = normalizeSearch(state.search);
+    var query = null;
+    var invalid = false;
+    if (pattern) {
+      try {
+        query = new RegExp(pattern, "i");
+      } catch (error) {
+        invalid = true;
+      }
+    }
+    document.getElementById("search").setAttribute("aria-invalid", String(invalid));
+    var rows = invalid ? [] : compute(query);
     var body = document.getElementById("resultsBody");
     document.getElementById("resultsTable").classList.toggle("show-living-costs", state.showLivingCosts);
 
     if (!rows.length) {
-      body.innerHTML = '<tr><td colspan="9" class="empty">No countries match your filter.</td></tr>';
+      var message = invalid ? "Invalid search pattern. Try Barc|Paris|Chica." : "No locations match your filters.";
+      body.innerHTML = '<tr><td colspan="9" class="empty" role="status">' + message + "</td></tr>";
     } else {
       body.innerHTML = rows.map(function (r, idx) {
         var hasSurplus = r.surplus != null;
