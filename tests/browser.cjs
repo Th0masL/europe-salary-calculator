@@ -83,6 +83,12 @@ async function check(browser, url, width, colorScheme) {
   const signed = n => (n < 0 ? "−" : n > 0 ? "+" : "") + "€" + Math.abs(n).toLocaleString("en-IE");
   assert.deepEqual(await page.locator("td.comparison-col").allTextContents(),
     [signed(gap), signed(gap - living.France + living.Estonia)]);
+  assert.match(await page.innerText("td.surplus"), /^€/);
+  await page.click("[data-mode=net]");
+  await page.fill("#amount", String(living.France - 1000));
+  assert.equal(await page.innerText("td.surplus"), "−€1,000");
+  await page.fill("#amount", "100000");
+  await page.click("[data-mode=gross]");
   await page.fill("#search","^Tallinn$");
   await page.uncheck("#showLivingCosts");
   assert.equal(await page.locator("td.comparison-col").count(), 1);

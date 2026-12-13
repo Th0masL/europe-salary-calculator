@@ -406,7 +406,7 @@
             differenceCell(diffHeader, r.difference) +
             '<td class="living-col" data-label="Cost of living">' + money(r.costOfLiving) + "</td>" +
             '<td class="living-col surplus ' + surplusCls + '" data-label="After living costs">' +
-              (hasSurplus ? (r.surplus >= 0 ? "+" : "−") + money(Math.abs(r.surplus)) : "—") + "</td>" +
+              (hasSurplus ? (r.surplus < 0 ? "−" : "") + money(Math.abs(r.surplus)) : "—") + "</td>" +
             differenceCell(surplusHeader, r.surplusDifference) +
           "</tr>"
         );
