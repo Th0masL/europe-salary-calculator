@@ -12,20 +12,20 @@
 | Calculation currency | DKK |
 | Model | Single employee; see assumptions below |
 | Employer-cost summary | Employer ATP DKK2,376 + selected AUB/AES/maternity funds DKK5,806; accident insurance excluded |
-| Calculation fingerprint | `9267cbeaec94` |
+| Calculation fingerprint | `356a9c987617` |
 | Primary-source evidence | [28 source URLs in the dossier](../research/2026/denmark.md) |
 | Calculation-module links | Named in the model notes below; direct URLs have not yet been recorded. |
 
-## Representative outputs
+## Representative outputs for Copenhagen
 
 These are the current website outputs in euros, after the build-time currency
 conversion where applicable. They are regression landmarks, not payroll quotes.
 
 | Annual gross | Employer cost | Take-home pay |
 |---:|---:|---:|
-| €60,000 | €61,094 | €39,364 |
-| €100,000 | €101,094 | €62,264 |
-| €200,000 | €201,094 | €107,286 |
+| €60,000 | €61,095 | €40,023 |
+| €100,000 | €101,095 | €63,521 |
+| €200,000 | €201,095 | €110,069 |
 
 ## Model notes and assumptions
 
@@ -44,12 +44,12 @@ Employee side:
  - Employment deduction 12.75% capped DKK63,300 and job allowance 4.5% above
    DKK235,200 capped DKK3,100 reduce municipal taxable income only.
  - Bundskat 12.01% uses personal income less the personal allowance; municipal
-   25.049% also deducts employment/job allowances. Plus mellemskat 7.5% above
+   23.39% also deducts employment/job allowances. Plus mellemskat 7.5% above
    DKK 641,200, topskat 7.5% above DKK 777,900, and 5%
    > DKK 2,592,700 (on personal income, no allowance). (Tax ceiling 52.07% doesn't
    bind in range.)
 
-Sources: SKAT 2026 (AM-bidrag, brackets, allowance); PwC Denmark (municipal avg);
+Sources: SKAT 2026 (AM-bidrag, brackets, allowance); Copenhagen 2026 budget;
 ATP private-sector rates.
 
 ## Implemented parameters
@@ -68,7 +68,7 @@ JOB_DED_RATE = 0.045
 JOB_DED_START = 235200
 JOB_DED_CAP = 3100
 BUNDSKAT = 0.1201
-MUNICIPAL = 0.25049
+MUNICIPAL = 0.2339
 MELLEM_RATE, MELLEM_THRESHOLD = 0.075, 641200
 TOP_RATE, TOP_THRESHOLD = 0.075, 777900
 ADDL_RATE, ADDL_THRESHOLD = 0.05, 2592700

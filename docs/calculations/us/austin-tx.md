@@ -12,8 +12,8 @@
 | Calculation jurisdiction | Texas |
 | Calculation currency | USD; website output converted to EUR |
 | Build exchange rate | 1 EUR = 1.1340 USD |
-| Calculation fingerprint | `00ef2d99d526` |
-| Official source links | 25; see the [shared US methodology](README.md) |
+| Calculation fingerprint | `3f5cd8fbdb7d` |
+| Official source links | 28; see the [shared US methodology](README.md) |
 
 ## Representative outputs
 

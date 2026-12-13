@@ -45,13 +45,16 @@ rate of **1 EUR = 1.1340 USD**.
 - <https://www.ssa.gov/oact/COLA/cbb.html>
 - <https://edd.ca.gov/en/payroll_taxes/rates_and_withholding/>
 - <https://www.ftb.ca.gov/forms/2026/2026-540-es-instructions.html>
-- <https://www.ftb.ca.gov/forms/2025/2025-540-tax-rate-schedules.pdf>
+- <https://www.ftb.ca.gov/about-ftb/newsroom/tax-news/2026/10.html>
+- <https://www.ftb.ca.gov/forms/2026/2026-540-tax-rate-schedules.pdf>
 - <https://www.tax.ny.gov/bus/wt/rate.htm>
 - <https://www.tax.ny.gov/pdf/publications/withholding/nys50_t_nys.pdf>
 - <https://dor.georgia.gov/taxes/important-tax-updates>
 - <https://tax.illinois.gov/questionsandanswers/answer.851.html>
 - <https://www.mass.gov/info-details/tax-rates>
 - <https://tax.colorado.gov/sites/tax/files/documents/DR_0104EP_2026.pdf>
+- <https://otr.cfo.dc.gov/release/notice-oct-1-2026-tax-changes>
+- <https://www.tax.ny.gov/pdf/current_forms/it/it2105i.pdf>
 - <https://otr.cfo.dc.gov/sites/default/files/dc/sites/otr/publication/attachments/2026_D40ES_Book_wLinks04012026.pdf>
 - <https://paidleave.wa.gov/estimate-your-paid-leave-payments/>
 - <https://wacaresfund.wa.gov/how-it-works>
@@ -108,7 +111,16 @@ def state_income_tax(gross, cfg):
         return max(0.0, gross - std) * rate
     if inc[0] == "brackets":
         _, std, brackets = inc
-        return progressive(max(0.0, gross - std), brackets)
+        taxable = max(0.0, gross - std)
+        tax = progressive(taxable, brackets)
+        # NY IT-2105 worksheets 7 and 8 for single wage earners in our grid.
+        if cfg.get("ny_recapture") and gross > 107650:
+            if taxable <= 215400:
+                share = min(1, (gross - 107650) / 50000)
+                tax += share * (.059 * taxable - tax)
+            else:
+                tax += 567 + 2047 * min(1, (gross - 215400) / 50000)
+        return tax
     return 0.0
 
 def local_tax(gross, cfg):

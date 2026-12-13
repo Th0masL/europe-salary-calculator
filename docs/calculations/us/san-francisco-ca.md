@@ -12,8 +12,8 @@
 | Calculation jurisdiction | California |
 | Calculation currency | USD; website output converted to EUR |
 | Build exchange rate | 1 EUR = 1.1340 USD |
-| Calculation fingerprint | `ea27395aa4f6` |
-| Official source links | 25; see the [shared US methodology](README.md) |
+| Calculation fingerprint | `d5c854ed64c6` |
+| Official source links | 28; see the [shared US methodology](README.md) |
 
 ## Representative outputs
 
@@ -22,13 +22,13 @@ conversion. They are regression landmarks, not payroll quotes.
 
 | Annual gross | Employer cost | Take-home pay |
 |---:|---:|---:|
-| €60,000 | €64,843 | €47,126 |
-| €100,000 | €107,903 | €71,146 |
-| €200,000 | €213,241 | €130,513 |
+| €60,000 | €64,843 | €47,218 |
+| €100,000 | €107,903 | €71,268 |
+| €200,000 | €213,241 | €130,637 |
 
 ## What is calculated
 
-Federal income tax and employee FICA; progressive state income tax after a $5,706 deduction; configured employee paid-leave/disability contributions; configured employer paid-leave/training contributions; employer FICA, FUTA, and representative new-employer SUTA.
+Federal income tax and employee FICA; progressive state income tax after a $5,900 deduction; configured employee paid-leave/disability contributions; configured employer paid-leave/training contributions; employer FICA, FUTA, and representative new-employer SUTA.
 
 The model assumes a single filer using the standard deduction, with no dependents,
 credits, itemized deductions, benefits, or workers' compensation. See the
@@ -41,15 +41,15 @@ This is the exact configuration passed to the shared calculation for San Francis
 
 ```python
 {'income': ('brackets',
-            5706,
-            [(11079, 0.01),
-             (26264, 0.02),
-             (41452, 0.04),
-             (57542, 0.06),
-             (72724, 0.08),
-             (371479, 0.093),
-             (445771, 0.103),
-             (742953, 0.113),
+            5900,
+            [(11456, 0.01),
+             (27157, 0.02),
+             (42861, 0.04),
+             (59498, 0.06),
+             (75197, 0.08),
+             (384109, 0.093),
+             (460927, 0.103),
+             (768213, 0.113),
              (inf, 0.123)]),
  'employee_levies': [(0.013, None)],
  'employer_levies': [(0.001, 7000)],

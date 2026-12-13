@@ -16,16 +16,16 @@
 | Primary-source evidence | [19 source URLs in the dossier](../research/2026/norway.md) |
 | Calculation-module links | Named in the model notes below; direct URLs have not yet been recorded. |
 
-## Representative outputs
+## Representative outputs for Oslo
 
 These are the current website outputs in euros, after the build-time currency
 conversion where applicable. They are regression landmarks, not payroll quotes.
 
 | Annual gross | Employer cost | Take-home pay |
 |---:|---:|---:|
-| €60,000 | €69,829 | €45,143 |
-| €100,000 | €116,382 | €68,205 |
-| €200,000 | €231,600 | €121,160 |
+| €60,000 | €69,829 | €45,182 |
+| €100,000 | €116,382 | €68,312 |
+| €200,000 | €231,625 | €121,277 |
 
 ## Model notes and assumptions
 

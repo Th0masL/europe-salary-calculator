@@ -11,25 +11,25 @@
 | Independent review | Pending |
 | Calculation currency | EUR |
 | Model | Single employee; see assumptions below |
-| Employer-cost summary | Small Milan industrial employer: capped FPLD 23.81% + uncapped INPS 5.503333% + INAIL 0.4% + TFR |
-| Calculation fingerprint | `c3749d767eaf` |
+| Employer-cost summary | Small Italian industrial employer: capped FPLD 23.81% + uncapped INPS 5.503333% + INAIL 0.4% + TFR |
+| Calculation fingerprint | `f0368679c1b0` |
 | Primary-source evidence | [21 source URLs in the dossier](../research/2026/italy.md) |
 | Calculation-module links | Named in the model notes below; direct URLs have not yet been recorded. |
 
-## Representative outputs
+## Representative outputs for Rome
 
 These are the current website outputs in euros, after the build-time currency
 conversion where applicable. They are regression landmarks, not payroll quotes.
 
 | Annual gross | Employer cost | Take-home pay |
 |---:|---:|---:|
-| €60,000 | €81,972 | €37,500 |
-| €100,000 | €136,621 | €57,032 |
-| €200,000 | €255,128 | €110,173 |
+| €60,000 | €81,972 | €36,720 |
+| €100,000 | €136,621 | €55,641 |
+| €200,000 | €255,128 | €107,125 |
 
 ## Model notes and assumptions
 
-Italy 2026 estimate for the documented Milan/Lombardy scenario.
+Italy 2026 estimate for Rome/Lazio and Milan/Lombardy.
 
 ## Implemented parameters
 
@@ -71,15 +71,25 @@ def _wedge_relief(income):
         return 0.0, 1_000 * (40_000 - income) / 8_000
     return 0.0, 0.0
 
-def compute(gross):
+def compute(gross, city="Rome"):
     pension_base = min(gross, CAP)
     employee_ss = (.0919 * pension_base + gross * (.005 / 3)
                    + .01 * max(pension_base - EXTRA_START, 0))
     taxable = max(0.0, gross - employee_ss)
     cash_sum, extra_credit = _wedge_relief(taxable)
     national = max(0.0, progressive(taxable, IRPEF) - _employment_credit(taxable) - extra_credit)
-    regional = progressive(taxable, LOMBARDY)
-    municipal = 0.0 if taxable <= 23_000 else .008 * taxable
+    if city == "Rome":
+        regional = .0173 * taxable
+        if taxable > 28000:
+            regional += .016 * (taxable - 15000)
+            if taxable <= 30000:
+                regional -= 60
+        municipal = 0 if taxable <= 14000 else .009 * taxable
+    elif city == "Milan":
+        regional = progressive(taxable, LOMBARDY)
+        municipal = 0.0 if taxable <= 23_000 else .008 * taxable
+    else:
+        raise ValueError(city)
     net = gross - employee_ss - national - regional - municipal + cash_sum
 
     employer_inps = .2381 * pension_base + .05503333 * gross
@@ -95,3 +105,13 @@ def compute(gross):
 - Confirm whether employee contributions reduce the income-tax base.
 - Compare the representative outputs above with an official worked example.
 - Update the module, regenerate the calculation dataset and these docs, then review the diff.
+
+## Milan
+
+Small Italian industrial employer: capped FPLD 23.81% + uncapped INPS 5.503333% + INAIL 0.4% + TFR
+
+| Annual gross | Employer cost | Take-home pay |
+|---:|---:|---:|
+| €60,000 | €81,972 | €37,500 |
+| €100,000 | €136,621 | €57,032 |
+| €200,000 | €255,128 | €110,173 |

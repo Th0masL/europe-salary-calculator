@@ -1,8 +1,8 @@
-"""Spain 2026 estimate for a single employee resident in Madrid."""
+"""Spain 2026 estimate for a single employee in Madrid, Barcelona or Málaga."""
 from engine import progressive
 
 NAME, CURRENCY, YEAR = "Spain", "EUR", 2026
-EMPLOYER_BREAKDOWN = "Madrid office employee: 32.15% on capped base plus 2026 tiered solidarity contribution above it"
+EMPLOYER_BREAKDOWN = "Spanish office employee: 32.15% on capped base plus 2026 tiered solidarity contribution above it"
 INF = float("inf")
 BASE_MIN, BASE_CAP = 17_092.80, 61_214.40
 STATE = [(12_450, .095), (20_200, .12), (35_200, .15), (60_000, .185), (300_000, .225), (INF, .245)]
@@ -33,7 +33,14 @@ def _low_income_credit(gross):
     return 0.0
 
 
-def compute(gross):
+CATALONIA = [(12500, .095), (22000, .125), (33000, .16), (53000, .19),
+             (90000, .215), (120000, .235), (175000, .245), (INF, .255)]
+ANDALUSIA = [(13000, .095), (21100, .12), (35200, .15), (60000, .185), (INF, .225)]
+REGIONS = {"Madrid": (MADRID, 5956.65), "Barcelona": (CATALONIA, 5550),
+           "Málaga": (ANDALUSIA, 5790)}
+
+
+def compute(gross, city="Madrid"):
     base = min(max(gross, BASE_MIN), BASE_CAP)
     t1, t2, t3 = _solidarity_bases(gross)
     ee_solidarity = .0019 * t1 + .0021 * t2 + .0024 * t3
@@ -41,7 +48,8 @@ def compute(gross):
     work_income = gross - employee_ss
     liquidable = max(0.0, gross - employee_ss - 2_000 - _article20(work_income))
     state = progressive(liquidable, STATE) - progressive(5_550, STATE)
-    madrid = progressive(liquidable, MADRID) - progressive(5_956.65, MADRID)
-    irpf = max(0.0, state + madrid - _low_income_credit(gross))
+    bands, minimum = REGIONS[city]
+    regional = progressive(liquidable, bands) - progressive(min(liquidable, minimum), bands)
+    irpf = max(0.0, max(0, state) + regional - _low_income_credit(gross))
     employer_solidarity = .0096 * t1 + .0104 * t2 + .0122 * t3
     return gross + .3215 * base + employer_solidarity, gross - employee_ss - irpf

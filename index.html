@@ -36,7 +36,7 @@
       <h1>🇪🇺 Europe Salary Calculator</h1>
       <p class="tagline">
         Compare take-home pay and the real cost of employment across
-        <strong>36 European countries</strong> and <strong>11 US cities</strong>.
+        <strong>36 European countries</strong> and <strong>11 US cities</strong>. Capitals are shown by default.
       </p>
       <div class="theme-control" role="group" aria-label="Color theme">
         <button type="button" data-theme-choice="light" aria-pressed="false">Light</button>
@@ -99,6 +99,10 @@
             <span>Euro currency only</span>
           </label>
           <label class="toggle">
+            <input type="checkbox" id="showCities" />
+            <span>Show additional cities</span>
+          </label>
+          <label class="toggle">
             <input type="checkbox" id="showMonthly" />
             <span>Display results monthly</span>
           </label>
@@ -117,7 +121,7 @@
           <button type="button" id="useLatestFx">Use latest ECB rate</button>
           <span class="fx-status" id="fxStatus" aria-live="polite"></span>
         </div>
-        <input id="search" class="search" type="search" placeholder="Filter country…" aria-label="Filter results by country" autocomplete="off" />
+        <input id="search" class="search" type="search" placeholder="Country or city…" aria-label="Filter results by country or city" autocomplete="off" />
       </div>
     </section>
 
@@ -164,9 +168,9 @@
         <a href="https://github.com/Th0masL/europe-salary-calculator/tree/main/docs/calculations">Read the country-by-country calculation reference</a>.
       </p>
       <p>
-        <strong>US cities</strong> (🇺🇸) are state-level — 11 of them (Seattle→WA,
-        San Francisco→CA, New York→NY, Austin→TX, Atlanta→GA, Miami→FL, Chicago→IL,
-        Los Angeles→CA, Boston→MA, Washington→DC, Denver→CO).
+        <strong>US cities</strong> (🇺🇸) include Washington, DC by default.
+        Select “Show additional cities” for the other ten US cities,
+        plus additional cities in Spain, Croatia, Switzerland, Italy, Turkey and the UK.
         Their results use 2026 federal brackets, FICA (with the Social
         Security cap), and state tax including NYC local tax, with no EOR vendor
         involved. Mandatory state paid-leave payroll charges are included for the
@@ -180,8 +184,8 @@
         belonging to the stated profile are included. All rows use 2026 rules.
         Do not use them as
         precise payroll or budgeting figures. “After living costs” subtracts the estimated annual cost
-        of living for a single person (capital city for countries, the city itself
-        for US entries).
+        of living for a single person in the city shown
+        using average one-bedroom rent inside and outside the centre.
       </p>
     </section>
   </main>

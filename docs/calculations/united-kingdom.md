@@ -12,27 +12,27 @@
 | Calculation currency | GBP |
 | Model | Single employee; see assumptions below |
 | Employer-cost summary | Employer NIC (Class 1) 15% above £5,000 |
-| Calculation fingerprint | `d03a74a4de39` |
+| Calculation fingerprint | `38a763725576` |
 | Primary-source evidence | [13 source URLs in the dossier](../research/2026/united-kingdom.md) |
 | Calculation-module links | Named in the model notes below; direct URLs have not yet been recorded. |
 
-## Representative outputs
+## Representative outputs for London
 
 These are the current website outputs in euros, after the build-time currency
 conversion where applicable. They are regression landmarks, not payroll quotes.
 
 | Annual gross | Employer cost | Take-home pay |
 |---:|---:|---:|
-| €60,000 | €68,118 | €47,208 |
-| €100,000 | €114,118 | €70,408 |
-| €200,000 | €229,118 | €119,853 |
+| €60,000 | €68,101 | €47,416 |
+| €100,000 | €114,101 | €70,647 |
+| €200,000 | €229,101 | €120,119 |
 
 ## Model notes and assumptions
 
 United Kingdom salary calculation — computed from published tax rates.
 
 Rates are 2026/27 for the age-40, single, no-child profile in England, Wales or
-Northern Ireland (not Scotland), paid monthly. Currency GBP (FX path).
+Northern Ireland. Edinburgh uses the Scottish bands below. All rows are paid monthly. Currency GBP (FX path).
  - Income tax (PAYE): personal allowance £12,570, tapered away £1 per £2 above
    £100,000 (gone by £125,140 — the ~60% marginal band), then 20% to £50,270,
    40% to £125,140, 45% above.
@@ -56,7 +56,8 @@ Sources: HMRC 2026/27 rates and thresholds; PwC UK.
 These values are copied mechanically from the live calculation module.
 
 ```python
-
+SCOTTISH = [(3967, .19), (16956, .20), (31092, .21), (62430, .42),
+            (125140, .45), (float("inf"), .48)]
 ```
 
 ## Executable calculation
@@ -65,9 +66,11 @@ This is the exact function used to build the salary dataset. Shared progressive
 tax brackets use [`engine.progressive`](../../tools/calc/engine.py).
 
 ```python
-def _income_tax(gross):
+def _income_tax(gross, city="London"):
     pa = max(0.0, 12570 - max(0.0, gross - 100000) / 2)
     t = max(0.0, gross - pa)
+    if city == "Edinburgh":
+        return progressive(t, SCOTTISH)
     add_thresh = 125140 - pa             # additional-rate threshold in taxable terms
     return (0.20 * min(t, 37700)
             + 0.40 * max(0.0, min(t, add_thresh) - 37700)
@@ -82,9 +85,9 @@ def _employee_nic(gross):
                      + 0.02 * max(0.0, pay - 4_189), 2)
                for pay in _monthly_payments(gross))
 
-def compute(gross):
+def compute(gross, city="London"):
     """Return (employer_cost, net) in GBP; build_formula converts to EUR."""
-    net = gross - _income_tax(gross) - _employee_nic(gross)
+    net = gross - _income_tax(gross, city) - _employee_nic(gross)
     employer_nic = sum(round(0.15 * max(0.0, pay - 417), 2)
                        for pay in _monthly_payments(gross))
     employer_cost = gross + employer_nic
@@ -99,3 +102,13 @@ def compute(gross):
 - Confirm whether employee contributions reduce the income-tax base.
 - Compare the representative outputs above with an official worked example.
 - Update the module, regenerate the calculation dataset and these docs, then review the diff.
+
+## Edinburgh
+
+Employer NIC (Class 1) 15% above £5,000
+
+| Annual gross | Employer cost | Take-home pay |
+|---:|---:|---:|
+| €60,000 | €68,101 | €45,600 |
+| €100,000 | €114,101 | €67,683 |
+| €200,000 | €229,101 | €112,404 |

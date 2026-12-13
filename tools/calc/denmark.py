@@ -13,12 +13,12 @@ Employee side:
  - Employment deduction 12.75% capped DKK63,300 and job allowance 4.5% above
    DKK235,200 capped DKK3,100 reduce municipal taxable income only.
  - Bundskat 12.01% uses personal income less the personal allowance; municipal
-   25.049% also deducts employment/job allowances. Plus mellemskat 7.5% above
+   23.39% also deducts employment/job allowances. Plus mellemskat 7.5% above
    DKK 641,200, topskat 7.5% above DKK 777,900, and 5%
    > DKK 2,592,700 (on personal income, no allowance). (Tax ceiling 52.07% doesn't
    bind in range.)
 
-Sources: SKAT 2026 (AM-bidrag, brackets, allowance); PwC Denmark (municipal avg);
+Sources: SKAT 2026 (AM-bidrag, brackets, allowance); Copenhagen 2026 budget;
 ATP private-sector rates.
 """
 
@@ -38,7 +38,7 @@ JOB_DED_RATE = 0.045
 JOB_DED_START = 235200
 JOB_DED_CAP = 3100
 BUNDSKAT = 0.1201
-MUNICIPAL = 0.25049              # country average
+MUNICIPAL = 0.2339               # Copenhagen
 
 MELLEM_RATE, MELLEM_THRESHOLD = 0.075, 641200
 TOP_RATE, TOP_THRESHOLD = 0.075, 777900

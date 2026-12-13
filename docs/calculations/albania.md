@@ -16,16 +16,16 @@
 | Primary-source evidence | [10 source URLs in the dossier](../research/2026/albania.md) |
 | Calculation-module links | Named in the model notes below; direct URLs have not yet been recorded. |
 
-## Representative outputs
+## Representative outputs for Tirana
 
 These are the current website outputs in euros, after the build-time currency
 conversion where applicable. They are regression landmarks, not payroll quotes.
 
 | Annual gross | Employer cost | Take-home pay |
 |---:|---:|---:|
-| €60,000 | €64,664 | €45,987 |
-| €100,000 | €105,344 | €76,107 |
-| €200,000 | €207,044 | €151,407 |
+| €60,000 | €64,769 | €46,010 |
+| €100,000 | €105,449 | €76,130 |
+| €200,000 | €207,149 | €151,430 |
 
 ## Model notes and assumptions
 

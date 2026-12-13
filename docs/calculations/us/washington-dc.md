@@ -12,8 +12,8 @@
 | Calculation jurisdiction | District of Columbia |
 | Calculation currency | USD; website output converted to EUR |
 | Build exchange rate | 1 EUR = 1.1340 USD |
-| Calculation fingerprint | `2f4524f822c5` |
-| Official source links | 25; see the [shared US methodology](README.md) |
+| Calculation fingerprint | `6623dafdbbf0` |
+| Official source links | 28; see the [shared US methodology](README.md) |
 
 ## Representative outputs
 
@@ -22,13 +22,13 @@ conversion. They are regression landmarks, not payroll quotes.
 
 | Annual gross | Employer cost | Take-home pay |
 |---:|---:|---:|
-| €60,000 | €65,307 | €47,372 |
-| €100,000 | €108,668 | €72,254 |
-| €200,000 | €214,755 | €133,723 |
+| €60,000 | €65,307 | €47,310 |
+| €100,000 | €108,668 | €72,172 |
+| €200,000 | €214,755 | €133,640 |
 
 ## What is calculated
 
-Federal income tax and employee FICA; progressive state income tax after a $16,100 deduction; configured employer paid-leave/training contributions; employer FICA, FUTA, and representative new-employer SUTA.
+Federal income tax and employee FICA; progressive state income tax after a $15,000 deduction; configured employer paid-leave/training contributions; employer FICA, FUTA, and representative new-employer SUTA.
 
 The model assumes a single filer using the standard deduction, with no dependents,
 credits, itemized deductions, benefits, or workers' compensation. See the
@@ -41,7 +41,7 @@ This is the exact configuration passed to the shared calculation for Washington,
 
 ```python
 {'income': ('brackets',
-            16100,
+            15000,
             [(10000, 0.04),
              (40000, 0.06),
              (60000, 0.065),

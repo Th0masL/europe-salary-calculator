@@ -12,26 +12,27 @@
 | Calculation currency | EUR |
 | Model | Single employee; see assumptions below |
 | Employer-cost summary | Social Security 23.75% (includes FGS financing) + estimated office work-accident insurance 1.0% |
-| Calculation fingerprint | `55b8025b7f8b` |
+| Calculation fingerprint | `ae4fbd2d976e` |
 | Primary-source evidence | [25 source URLs in the dossier](../research/2026/portugal.md) |
 | Calculation-module links | Named in the model notes below; direct URLs have not yet been recorded. |
 
-## Representative outputs
+## Representative outputs for Lisbon
 
 These are the current website outputs in euros, after the build-time currency
 conversion where applicable. They are regression landmarks, not payroll quotes.
 
 | Annual gross | Employer cost | Take-home pay |
 |---:|---:|---:|
-| €60,000 | €74,850 | €38,025 |
-| €100,000 | €124,750 | €57,442 |
-| €200,000 | €249,500 | €101,497 |
+| €60,000 | €74,850 | €38,794 |
+| €100,000 | €124,750 | €59,009 |
+| €200,000 | €249,500 | €105,200 |
 
 ## Model notes and assumptions
 
 Portugal salary calculation — computed from published tax rates.
 
-Rates are 2026 (single private-sector employee, no dependents, mainland).
+Rates are 2026 (single private-sector employee, no dependents, Lisbon).
+Lisbon returns 5% of assessed IRS, approximated here on ordinary tax.
 
 Notes:
  - Employee Social Security is 11% of gross, no cap.
@@ -83,7 +84,7 @@ def compute(gross):
     solidarity = 0.025 * max(0.0, min(taxable, 250000) - 80000) \
                + 0.05 * max(0.0, taxable - 250000)
 
-    net = gross - ss - irs - solidarity
+    net = gross - ss - .95 * irs - solidarity
     employer_cost = gross * (1 + EMPLOYER_SS + EMPLOYER_WORK_ACCIDENT)
     return employer_cost, net
 ```

@@ -1,4 +1,4 @@
-"""Belgium 2026 estimate for the documented representative scenario.
+"""Belgium 2026 estimate for the City of Brussels (4.9% municipal surcharge assumed).
 
 Annual gross contains 12 monthly salaries plus double holiday pay (12.92 months).
 The inferred fiscal work-bonus credit and employer-specific charges are excluded.
@@ -9,7 +9,7 @@ NAME, CURRENCY, YEAR = "Belgium", "EUR", 2026
 EMPLOYER_BREAKDOWN = "25% ordinary ONSS on 12-month salary, after structural reduction and 2026 high-salary cap"
 INF = float("inf")
 BRACKETS = [(16_720, .25), (29_510, .40), (51_070, .45), (INF, .50)]
-EE_SS, EXPENSE_CAP, TAX_CREDIT, COMMUNAL = .1307, 6_070, 2_795, .07
+EE_SS, EXPENSE_CAP, TAX_CREDIT, COMMUNAL = .1307, 6_070, 2_795, .049
 
 
 def _work_bonus(salary):

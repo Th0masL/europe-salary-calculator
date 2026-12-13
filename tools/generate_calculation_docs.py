@@ -147,12 +147,12 @@ def country_page(module, path, country):
 | Independent review | {getattr(module, 'LAST_REVIEWED', 'Pending')} |
 | Calculation currency | {module.CURRENCY} |
 | Model | Single employee; see assumptions below |
-| Employer-cost summary | {module.EMPLOYER_BREAKDOWN} |
+| Employer-cost summary | {country['costNote']} |
 | Calculation fingerprint | `{fingerprint}` |
 | Primary-source evidence | [{dossier_link_count} source URLs in the dossier]({relative_dossier}) |
 | Calculation-module links | {link_note} |
 
-## Representative outputs
+## Representative outputs for {country['city']}
 
 These are the current website outputs in euros, after the build-time currency
 conversion where applicable. They are regression landmarks, not payroll quotes.
@@ -460,6 +460,13 @@ def expected_files():
         page = DOCS_DIR / f"{slug(module.NAME)}.md"
         records.append((module, path, country, page))
         output[page] = country_page(module, path, country)
+        for location in formula["countries"]:
+            if location["country"] == module.NAME and not location["capital"]:
+                output[page] += (
+                    f"\n## {location['city']}\n\n{location['costNote']}\n\n"
+                    "| Annual gross | Employer cost | Take-home pay |\n"
+                    "|---:|---:|---:|\n" + benchmark_rows(location) + "\n"
+                )
 
     sys.path.insert(0, str(ROOT / "tools"))
     calc_us = importlib.import_module("calc_us")

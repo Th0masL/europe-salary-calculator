@@ -1,8 +1,8 @@
-"""Italy 2026 estimate for the documented Milan/Lombardy scenario."""
+"""Italy 2026 estimate for Rome/Lazio and Milan/Lombardy."""
 from engine import progressive
 
 NAME, CURRENCY, YEAR = "Italy", "EUR", 2026
-EMPLOYER_BREAKDOWN = "Small Milan industrial employer: capped FPLD 23.81% + uncapped INPS 5.503333% + INAIL 0.4% + TFR"
+EMPLOYER_BREAKDOWN = "Small Italian industrial employer: capped FPLD 23.81% + uncapped INPS 5.503333% + INAIL 0.4% + TFR"
 INF = float("inf")
 CAP, EXTRA_START = 122_295, 56_224
 IRPEF = [(28_000, .23), (50_000, .33), (INF, .43)]
@@ -35,15 +35,25 @@ def _wedge_relief(income):
     return 0.0, 0.0
 
 
-def compute(gross):
+def compute(gross, city="Rome"):
     pension_base = min(gross, CAP)
     employee_ss = (.0919 * pension_base + gross * (.005 / 3)
                    + .01 * max(pension_base - EXTRA_START, 0))
     taxable = max(0.0, gross - employee_ss)
     cash_sum, extra_credit = _wedge_relief(taxable)
     national = max(0.0, progressive(taxable, IRPEF) - _employment_credit(taxable) - extra_credit)
-    regional = progressive(taxable, LOMBARDY)
-    municipal = 0.0 if taxable <= 23_000 else .008 * taxable
+    if city == "Rome":
+        regional = .0173 * taxable
+        if taxable > 28000:
+            regional += .016 * (taxable - 15000)
+            if taxable <= 30000:
+                regional -= 60
+        municipal = 0 if taxable <= 14000 else .009 * taxable
+    elif city == "Milan":
+        regional = progressive(taxable, LOMBARDY)
+        municipal = 0.0 if taxable <= 23_000 else .008 * taxable
+    else:
+        raise ValueError(city)
     net = gross - employee_ss - national - regional - municipal + cash_sum
 
     employer_inps = .2381 * pension_base + .05503333 * gross

@@ -3,6 +3,11 @@
 A simple static web page to compare **take-home pay** and the **real cost of
 employment** for a salary across **36 European countries** and **11 US cities**.
 
+The default view compares 37 capitals. Select **Show additional cities**
+(`cities=1`) for Barcelona, Málaga, Split, Milan, Zürich, Istanbul, Edinburgh
+and the other ten US cities. See the [December review](docs/research/2026/december-review.md)
+for local tax assumptions, sources and outstanding checks.
+
 👉 **Live:** https://th0masl.github.io/europe-salary-calculator/
 
 It answers questions like:
@@ -80,7 +85,7 @@ generated calculation reference links the implementation directly to that dossie
 completed dossier is not the same as a second independent review, which remains
 explicitly tracked as pending. Coverage: **all 36 European
 entries (27 EU + Montenegro + Albania, Moldova, Norway, Serbia, Switzerland, Turkey,
-Ukraine, UK) + 11 US cities** = 47 total (the US from `tools/calc_us.py`).
+Ukraine, UK) + 11 US cities** and seven additional European cities, 54 locations in total.
 
 The generated [calculation reference](docs/calculations/README.md) makes those
 details easier to audit. It includes an index of tax years and currencies, a page
@@ -116,12 +121,12 @@ currency symbol. Other non-euro countries still use their documented build-time
 FX conversions.
 
 The **“After living costs”** column subtracts Numbeo's estimated annual cost of
-living for a single person (capital city for countries, the city itself for US
-entries) — a rough proxy for purchasing power.
+living for a single person in the selected city (average of central and non-central
+one-bedroom rents plus non-rent costs) — a rough proxy for purchasing power.
 
 ### US cities (🇺🇸)
 
-The 11 US cities are state-level: Seattle→WA, San Francisco→CA, New York→NY,
+The 11 US cities are Seattle→WA, San Francisco→CA, New York→NY,
 Austin→TX, Atlanta→GA, Miami→FL, Chicago→IL, Los Angeles→CA, Boston→MA,
 Washington→DC, Denver→CO. (Miami/Florida, like Texas and Washington, has no state
 income tax — a strong high-take-home example.) Their figures are calculated

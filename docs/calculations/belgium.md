@@ -12,24 +12,24 @@
 | Calculation currency | EUR |
 | Model | Single employee; see assumptions below |
 | Employer-cost summary | 25% ordinary ONSS on 12-month salary, after structural reduction and 2026 high-salary cap |
-| Calculation fingerprint | `cd1712afa44d` |
+| Calculation fingerprint | `578109d70189` |
 | Primary-source evidence | [22 source URLs in the dossier](../research/2026/belgium.md) |
 | Calculation-module links | Named in the model notes below; direct URLs have not yet been recorded. |
 
-## Representative outputs
+## Representative outputs for Brussels
 
 These are the current website outputs in euros, after the build-time currency
 conversion where applicable. They are regression landmarks, not payroll quotes.
 
 | Annual gross | Employer cost | Take-home pay |
 |---:|---:|---:|
-| €60,000 | €73,932 | €36,742 |
-| €100,000 | €123,220 | €52,957 |
-| €200,000 | €246,440 | €93,412 |
+| €60,000 | €73,932 | €37,036 |
+| €100,000 | €123,220 | €53,611 |
+| €200,000 | €246,440 | €94,979 |
 
 ## Model notes and assumptions
 
-Belgium 2026 estimate for the documented representative scenario.
+Belgium 2026 estimate for the City of Brussels (4.9% municipal surcharge assumed).
 
 Annual gross contains 12 monthly salaries plus double holiday pay (12.92 months).
 The inferred fiscal work-bonus credit and employer-specific charges are excluded.
@@ -40,7 +40,7 @@ These values are copied mechanically from the live calculation module.
 
 ```python
 BRACKETS = [(16_720, .25), (29_510, .40), (51_070, .45), (INF, .50)]
-EE_SS, EXPENSE_CAP, TAX_CREDIT, COMMUNAL = .1307, 6_070, 2_795, .07
+EE_SS, EXPENSE_CAP, TAX_CREDIT, COMMUNAL = .1307, 6_070, 2_795, .049
 ```
 
 ## Executable calculation

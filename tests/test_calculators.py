@@ -46,6 +46,13 @@ class USCalculatorTests(unittest.TestCase):
             self.us.configured_levies(100_000, dc, "employer"), 750.0, places=2
         )
 
+    def test_visible_us_cities(self):
+        ny = self.us.STATES["New York"]
+        self.assertAlmostEqual(self.us.local_tax(20_000, ny), 12_000 * .03078)
+        self.assertAlmostEqual(self.us.state_income_tax(160_000, ny), 152_000 * .059)
+        self.assertEqual(self.us.state_income_tax(15_000, self.us.STATES["District of Columbia"]), 0)
+        self.assertAlmostEqual(self.us.state_income_tax(17_356, self.us.STATES["California"]), 114.56)
+
     def test_illinois_exemption_stops_above_income_limit(self):
         cfg = self.us.STATES["Illinois"]
         self.assertAlmostEqual(self.us.state_income_tax(250_000, cfg),
@@ -125,6 +132,7 @@ class CorrectedCountryRegressionTests(unittest.TestCase):
         portugal = importlib.import_module("portugal")
         self.assertAlmostEqual(portugal.SPECIFIC_DEDUCTION, 4_587.0902, places=4)
         self.assertAlmostEqual(portugal.compute(60_000)[0], 74_850.00, places=2)
+        self.assertAlmostEqual(portugal.compute(60_000)[1], 38_794.05, places=2)
 
     def test_moldova_employee_side_and_exemption_boundary(self):
         moldova = importlib.import_module("moldova")
@@ -223,9 +231,9 @@ class CorrectedCountryRegressionTests(unittest.TestCase):
     def test_denmark_separate_tax_bases_and_deductions(self):
         denmark = importlib.import_module("denmark")
         vectors = {
-            150_000: (158_182.00, 111_086.08),
-            750_000: (758_182.00, 466_708.41),
-            4_500_000: (4_508_182.00, 2_050_037.03),
+            150_000: (158_182.00, 112_137.54),
+            750_000: (758_182.00, 476_138.28),
+            4_500_000: (4_508_182.00, 2_116_702.40),
         }
         for gross, expected in vectors.items():
             with self.subTest(gross=gross):
@@ -273,7 +281,7 @@ class CorrectedCountryRegressionTests(unittest.TestCase):
         }
         for gross, expected in vectors.items():
             with self.subTest(gross=gross):
-                self.assertAmountsAlmostEqual(switzerland.compute(gross), expected)
+                self.assertAmountsAlmostEqual(switzerland.compute(gross, "Zürich"), expected)
 
     def test_austria_vienna_payment_specific_calculation(self):
         austria = importlib.import_module("austria")
@@ -302,11 +310,11 @@ class CorrectedCountryRegressionTests(unittest.TestCase):
     def test_remaining_material_country_rebuilds(self):
         vectors_by_country = {
             "belgium": {
-                20_000: (20_000.00, 19_105.88),
-                60_000: (73_931.89, 36_742.40),
-                100_000: (123_219.81, 52_956.79),
-                200_000: (246_439.63, 93_412.17),
-                600_000: (687_567.00, 255_233.68),
+                20_000: (20_000.00, 19_120.05),
+                60_000: (73_931.89, 37_035.98),
+                100_000: (123_219.81, 53_610.59),
+                200_000: (246_439.63, 94_979.48),
+                600_000: (687_567.00, 260_455.02),
             },
             "italy": {
                 20_000: (27_324.15, 17_408.92),
@@ -334,7 +342,8 @@ class CorrectedCountryRegressionTests(unittest.TestCase):
             module = importlib.import_module(country)
             for gross, expected in vectors.items():
                 with self.subTest(country=country, gross=gross):
-                    self.assertAmountsAlmostEqual(module.compute(gross), expected)
+                    actual = module.compute(gross, "Milan") if country == "italy" else module.compute(gross)
+                    self.assertAmountsAlmostEqual(actual, expected)
 
     def test_final_representative_scenario_corrections(self):
         vectors_by_country = {
@@ -395,6 +404,32 @@ class CorrectedCountryRegressionTests(unittest.TestCase):
 
 
 class GeneratedDataTests(unittest.TestCase):
+    def test_city_coverage(self):
+        rows = json.loads((ROOT / "data/formula.json").read_text())["countries"]
+        living = json.loads((ROOT / "data/cost_of_living.json").read_text())["costOfLiving"]
+        self.assertEqual(len({r["name"] for r in rows}), len(rows))
+        groups = {}
+        for row in rows:
+            groups.setdefault(row["country"], []).append(row)
+            self.assertGreater(living[row["name"]], 0)
+        self.assertEqual(len(groups), 37)
+        for country, cities in groups.items():
+            if country == "United States":
+                self.assertEqual(len(cities), 11)
+                self.assertEqual([r["city"] for r in cities if r["capital"]], ["Washington, DC"])
+            else:
+                self.assertLessEqual(len(cities), 3, country)
+            self.assertEqual(sum(r["capital"] for r in cities), 1, country)
+        for country, expected in {
+            "Spain": {"Madrid": 65227, "Barcelona": 63590, "Málaga": 63883},
+            "Croatia": {"Zagreb": 61976, "Split": 63004},
+            "Italy": {"Rome": 55641, "Milan": 57032},
+        }.items():
+            actual = {r["city"]: next(p["net"] for p in r["points"] if p["gross"] == 100000)
+                      for r in groups[country]}
+            self.assertEqual(actual, expected)
+            self.assertTrue(groups[country][0]["capital"])
+
     def test_formula_range_and_5k_resolution(self):
         for dataset in ("formula", "us"):
             with self.subTest(dataset=dataset):
@@ -419,7 +454,7 @@ class GeneratedDataTests(unittest.TestCase):
     def test_formula_carries_its_own_location_metadata(self):
         path = ROOT / "data" / "formula.json"
         doc = json.loads(path.read_text(encoding="utf-8"))
-        european = [country for country in doc["countries"] if not country.get("us")]
+        european = [country for country in doc["countries"] if not country.get("us") and country["capital"]]
         self.assertEqual(len(european), 36)
         self.assertEqual(sum(country.get("eu") is True for country in european), 27)
         for country in doc["countries"]:

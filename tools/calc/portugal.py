@@ -1,6 +1,7 @@
 """Portugal salary calculation — computed from published tax rates.
 
-Rates are 2026 (single private-sector employee, no dependents, mainland).
+Rates are 2026 (single private-sector employee, no dependents, Lisbon).
+Lisbon returns 5% of assessed IRS, approximated here on ordinary tax.
 
 Notes:
  - Employee Social Security is 11% of gross, no cap.
@@ -52,6 +53,6 @@ def compute(gross):
     solidarity = 0.025 * max(0.0, min(taxable, 250000) - 80000) \
                + 0.05 * max(0.0, taxable - 250000)
 
-    net = gross - ss - irs - solidarity
+    net = gross - ss - .95 * irs - solidarity
     employer_cost = gross * (1 + EMPLOYER_SS + EMPLOYER_WORK_ACCIDENT)
     return employer_cost, net

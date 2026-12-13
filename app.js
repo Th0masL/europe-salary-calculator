@@ -123,6 +123,7 @@
     euOnly: false,
     euroOnly: false,
     monthly: false,
+    showCities: false,
     showLivingCosts: false,
     displayCurrency: "EUR",
     eurUsd: initialFx ? Number(initialFx.rate) : bundledEurUsd,
@@ -142,6 +143,7 @@
     if (q.get("eu") === "1") state.euOnly = true;
     if (q.get("euro") === "1") state.euroOnly = true;
     if (q.get("monthly") === "1") state.monthly = true;
+    if (q.get("cities") === "1") state.showCities = true;
     if (q.get("living") === "1") state.showLivingCosts = true;
     if (q.get("currency") === "USD") state.displayCurrency = "USD";
     var fx = parseFloat(q.get("fx"));
@@ -159,6 +161,7 @@
     if (state.euOnly) q.set("eu", "1");
     if (state.euroOnly) q.set("euro", "1");
     if (state.monthly) q.set("monthly", "1");
+    if (state.showCities) q.set("cities", "1");
     if (state.showLivingCosts) q.set("living", "1");
     if (state.displayCurrency === "USD") q.set("currency", "USD");
     if (state.fxSource === "manual") q.set("fx", String(state.eurUsd));
@@ -245,11 +248,17 @@
 
   // ---- computation for the whole table ------------------------------------
 
+  function normalizeSearch(value) {
+    return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+  }
+
   function compute() {
     var byName = {};
     DATA.countries.forEach(function (c) { byName[c.name] = c; });
 
+    var query = normalizeSearch(state.search);
     var rows = MASTER
+      .filter(function (name) { return state.showCities || META[name].capital; })
       .filter(function (name) {
         var eu = (META[name] || {}).eu;
         return !state.euOnly || eu;
@@ -259,7 +268,8 @@
         return !state.euroOnly || currency === "EUR";
       })
       .filter(function (name) {
-        return !state.search || name.toLowerCase().indexOf(state.search.toLowerCase()) !== -1;
+        var c = META[name];
+        return !query || normalizeSearch(c.country + " " + c.city).includes(query);
       })
       .map(function (name) {
         var c = byName[name] || {};
@@ -267,7 +277,8 @@
         var col = COL[name] != null ? COL[name]
           : (c.costOfLiving != null ? c.costOfLiving : m.costOfLiving);
         var base = {
-          name: name,
+          location: c,
+          name: c.us ? name : c.country + " · " + c.city,
           flag: c.flag || m.flag || "🏳️",
           eu: c.eu != null ? c.eu : m.eu,
           us: !!(c.us || m.us), approx: !!c.approx,
@@ -344,25 +355,25 @@
       }).join("");
     }
 
-    renderRangeNotice();
+    renderRangeNotice(rows);
     syncSortIndicators();
     writeURL();
   }
 
   // Largest value of the current generated axis (annual).
-  function generatedRangeMax() {
+  function generatedRangeMax(rows) {
     var m = 0;
-    DATA.countries.forEach(function (c) {
-      pointsInEur(c).forEach(function (p) {
+    rows.forEach(function (row) {
+      pointsInEur(row.location).forEach(function (p) {
         if (p[state.mode] != null && p[state.mode] > m) m = p[state.mode];
       });
     });
     return m;
   }
 
-  function renderRangeNotice() {
+  function renderRangeNotice(rows) {
     var el = document.getElementById("rangeNotice");
-    var max = generatedRangeMax();
+    var max = generatedRangeMax(rows);
     if (max && state.amount > max) {
       var per0 = state.monthly ? " / month" : " / year";
       el.innerHTML = '<div class="card">Calculations cover values up to <b>' +
@@ -593,6 +604,9 @@
   document.getElementById("showMonthly").addEventListener("change", function (e) {
     state.monthly = e.target.checked; render();
   });
+  document.getElementById("showCities").addEventListener("change", function (e) {
+    state.showCities = e.target.checked; render();
+  });
   document.getElementById("showLivingCosts").addEventListener("change", function (e) {
     state.showLivingCosts = e.target.checked;
     if (!state.showLivingCosts && (state.sortKey === "costOfLiving" || state.sortKey === "surplus")) {
@@ -636,6 +650,7 @@
   document.getElementById("euOnly").checked = state.euOnly;
   document.getElementById("euroOnly").checked = state.euroOnly;
   document.getElementById("showMonthly").checked = state.monthly;
+  document.getElementById("showCities").checked = state.showCities;
   document.getElementById("showLivingCosts").checked = state.showLivingCosts;
   applyCurrencyUI();
   setMode(state.mode);
