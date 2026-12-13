@@ -71,7 +71,7 @@
   var DATA = window.SALARY_DATA_FORMULA;
   if (!DATA) {
     document.getElementById("resultsBody").innerHTML =
-      '<tr><td colspan="10" class="empty">Could not load the salary calculation data.</td></tr>';
+      '<tr><td colspan="11" class="empty">Could not load the salary calculation data.</td></tr>';
     return;
   }
 
@@ -131,7 +131,6 @@
     fxDate: initialFx ? initialFx.date || null : null,
     search: "",
     reference: "",
-    basis: "net",
     sortKey: "net",
     sortDir: -1, // -1 desc, 1 asc
   };
@@ -150,8 +149,8 @@
     if (q.get("currency") === "USD") state.displayCurrency = "USD";
     state.search = (q.get("q") || "").slice(0, 160);
     if (MASTER.includes(q.get("ref"))) state.reference = q.get("ref");
-    if (state.showLivingCosts && q.get("basis") === "surplus") state.basis = "surplus";
     state.sortKey = q.get("sort") || (state.mode === "net" ? "cost" : "net");
+    if (q.get("basis") === "surplus" && state.sortKey === "difference") state.sortKey = "surplusDifference";
     state.sortDir = q.get("dir") === "asc" || (!q.has("sort") && state.mode === "net") ? 1 : -1;
     var fx = parseFloat(q.get("fx"));
     if (fx >= 0.01 && fx <= 100) {
@@ -168,7 +167,6 @@
     if (state.search) q.set("q", state.search);
     if (state.reference) {
       q.set("ref", state.reference);
-      if (state.basis === "surplus") q.set("basis", state.basis);
     }
     q.set("sort", state.sortKey);
     q.set("dir", state.sortDir === 1 ? "asc" : "desc");
@@ -278,9 +276,8 @@
     var c = META[state.reference];
     var result = solve(c, state.mode, state.amount);
     if (!result) return null;
-    if (state.basis === "net") return result.net;
     var living = COL[c.name] ?? c.costOfLiving;
-    return living == null ? null : result.net - living;
+    return {net: result.net, surplus: living == null ? null : result.net - living};
   }
 
   function compute(query, baseline) {
@@ -330,7 +327,9 @@
         base.netRatio = (s.cost > 0 && s.net != null) ? s.net / s.cost : null;
         base.costPerNet = (s.net > 0 && s.cost != null) ? s.cost / s.net : null;
         base.surplus = (s.net != null && col != null) ? s.net - col : null;
-        base.difference = baseline == null || base[state.basis] == null ? null : base[state.basis] - baseline;
+        base.difference = baseline == null ? null : base.net - baseline.net;
+        base.surplusDifference = baseline?.surplus == null || base.surplus == null
+          ? null : base.surplus - baseline.surplus;
         return base;
       });
 
@@ -347,6 +346,12 @@
   }
 
   // ---- rendering ----------------------------------------------------------
+
+  function differenceCell(header, value) {
+    if (header.hidden) return "";
+    return '<td class="comparison-col" data-label="' + esc(header.textContent) + '">' +
+      (value == null ? "—" : signedDifference(value)) + "</td>";
+  }
 
   function render() {
     var pattern = normalizeSearch(state.search);
@@ -369,7 +374,7 @@
 
     if (!rows.length) {
       var message = invalid ? "Invalid search pattern. Try Barc|Paris|Chica." : "No locations match your filters.";
-      body.innerHTML = '<tr><td colspan="10" class="empty" role="status">' + message + "</td></tr>";
+      body.innerHTML = '<tr><td colspan="11" class="empty" role="status">' + message + "</td></tr>";
     } else {
       body.innerHTML = rows.map(function (r, idx) {
         var hasSurplus = r.surplus != null;
@@ -398,11 +403,11 @@
             '<td data-label="You keep">' + (r.netRatio != null ? Math.round(r.netRatio * 100) + "%" : "—") + "</td>" +
             '<td class="cost-per-net" data-label="Cost per ' + (state.displayCurrency === "USD" ? "$" : "€") + '1 net">' +
               (r.costPerNet != null ? (state.displayCurrency === "USD" ? "$" : "€") + r.costPerNet.toFixed(2) : "—") + "</td>" +
+            differenceCell(diffHeader, r.difference) +
             '<td class="living-col" data-label="Cost of living">' + money(r.costOfLiving) + "</td>" +
             '<td class="living-col surplus ' + surplusCls + '" data-label="After living costs">' +
               (hasSurplus ? (r.surplus >= 0 ? "+" : "−") + money(Math.abs(r.surplus)) : "—") + "</td>" +
-          (state.reference ? '<td class="comparison-col" data-label="' + esc(diffHeader.textContent) + '">' +
-            (r.difference == null ? "—" : signedDifference(r.difference)) + "</td>" : "") +
+            differenceCell(surplusHeader, r.surplusDifference) +
           "</tr>"
         );
       }).join("");
@@ -686,14 +691,14 @@
 
   var visibleRows = [];
   var reference = document.getElementById("reference");
-  var basis = document.getElementById("basis");
-  var diffHeader = document.querySelector("th.comparison-col");
+  var diffHeader = document.querySelector('th[data-sort="difference"]');
+  var surplusHeader = document.querySelector('th[data-sort="surplusDifference"]');
   var sortField = document.getElementById("sortField");
   var direction = document.getElementById("sortDirection");
   var sortLabels = {
     name: "Location", cost: "Employer cost", gross: "Gross", net: "Net take-home",
     netRatio: "You keep", costPerNet: "Cost per unit net", costOfLiving: "Cost of living",
-    surplus: "After living costs", difference: "Difference"
+    surplus: "After living costs", difference: "Net difference", surplusDifference: "After costs difference"
   };
 
   function resetSort() {
@@ -707,24 +712,23 @@
   });
   reference.value = state.reference;
   reference.onchange = function () { state.reference = reference.value; render(); };
-  basis.onchange = function () { state.basis = basis.value; render(); };
   sortField.onchange = function () { state.sortKey = sortField.value; render(); };
   direction.onclick = function () { state.sortDir *= -1; render(); };
   document.getElementById("search").value = state.search;
 
   function syncComparison() {
-    if (!state.showLivingCosts || !state.reference) state.basis = "net";
-    basis.value = state.basis;
-    document.getElementById("basisLabel").hidden = !state.showLivingCosts || !state.reference;
     diffHeader.hidden = !state.reference;
+    surplusHeader.hidden = !state.reference || !state.showLivingCosts;
     if (state.reference) {
-      diffHeader.textContent = (state.basis === "net" ? "Net" : "After costs") +
-        " vs " + META[state.reference].city;
+      var city = META[state.reference].city;
+      diffHeader.textContent = "Net vs " + city;
+      surplusHeader.textContent = "After costs vs " + city;
     }
     sortField.options.length = 0;
     Object.keys(sortLabels).forEach(function (key) {
       if (!state.showLivingCosts && (key === "costOfLiving" || key === "surplus")) return;
       if (!state.reference && key === "difference") return;
+      if (surplusHeader.hidden && key === "surplusDifference") return;
       sortField.add(new Option(sortLabels[key], key));
     });
     sortField.value = state.sortKey;

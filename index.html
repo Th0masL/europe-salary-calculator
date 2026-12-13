@@ -128,12 +128,6 @@
 
     <div class="comparison">
       <label>Compare with <select id="reference"><option value="">No reference</option></select></label>
-      <label id="basisLabel" hidden>Compare by
-        <select id="basis">
-          <option value="net">Net take-home</option>
-          <option value="surplus">After living costs</option>
-        </select>
-      </label>
       <div class="mobile-sort">
         <label>Sort by <select id="sortField"></select></label>
         <button id="sortDirection" type="button"></button>
@@ -159,9 +153,10 @@
               <th class="num sorted-desc" data-sort="net" title="Employee take-home after taxes & contributions">Net<br>(take-home)</th>
               <th class="num" data-sort="netRatio" title="Share of total employer cost the employee actually takes home">You<br>keep</th>
               <th class="num" id="costPerNetHeader" data-sort="costPerNet" title="Total the employer pays for every €1 the employee takes home">Cost per<br>€1 net</th>
+              <th class="num comparison-col" data-sort="difference" hidden>Net difference</th>
               <th class="num living-col" data-sort="costOfLiving" title="Estimated housing and living costs for one person in the representative city">Cost of<br>living</th>
               <th class="num living-col" data-sort="surplus" title="Net pay minus estimated local cost of living for one person">After<br>living<br>costs</th>
-              <th class="num comparison-col" data-sort="difference" hidden>Difference</th>
+              <th class="num comparison-col" data-sort="surplusDifference" hidden>After costs difference</th>
             </tr>
           </thead>
           <tbody id="resultsBody"></tbody>
